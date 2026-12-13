@@ -50,8 +50,9 @@ export function buildTerrainMesh(hf) {
       const rockColor = MAT_COLORS[MAT.ROCK];
       // wet tint near water level
       const wet = h < -2.5 ? Math.max(0, Math.min(1, (-2.5 - h) / 2.5)) : 0;
-      const noise = fbm2(wx * 0.12, wz * 0.12, hf.seed + 555) * 0.05;
-      const tint = 1 + noise;
+      const noise = fbm2(wx * 0.12, wz * 0.12, hf.seed + 555) * 0.055;
+      const grain = fbm2(wx * 0.28, wz * 0.28, hf.seed + 1777) * 0.026;
+      const tint = 1 + noise + grain;
 
       let r = lerpNum(base[0], rockColor[0], rockBlend);
       let g = lerpNum(base[1], rockColor[1], rockBlend);
@@ -116,24 +117,54 @@ export function buildWaterMesh(size, segs = 48) {
   return makeMesh(positions, normals, colors, indices);
 }
 
-// Simple glowing column marker — contract beacon (4 faces, CCW).
+// Slim tapered contract beacon with a luminous orb and a ground-level ring.
 export function buildBeaconMesh(height = 5) {
-  const hw = 0.5;
-  const verts = []; const vNormals = []; const vColors = []; const vIndices = [];
-  const sides = [
-    [[-hw, 0, -hw], [hw, 0, -hw], [hw, height, -hw], [-hw, height, -hw], [0, 0, -1]],
-    [[hw, 0, -hw], [hw, 0, hw], [hw, height, hw], [hw, height, -hw], [1, 0, 0]],
-    [[hw, 0, hw], [-hw, 0, hw], [-hw, height, hw], [hw, height, hw], [0, 0, 1]],
-    [[-hw, 0, hw], [-hw, 0, -hw], [-hw, height, -hw], [-hw, height, hw], [-1, 0, 0]],
-  ];
-  for (const [p1, p2, p3, p4, n] of sides) {
+  const verts = [], vNormals = [], vColors = [], vIndices = [];
+  const seg = 14, shaftTop = height - 0.30;
+  const rb = 0.105, rt = 0.045;
+  for (let i = 0; i < seg; i++) {
+    const a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
+    const p = [
+      [rb * Math.cos(a0), 0.08, rb * Math.sin(a0)],
+      [rb * Math.cos(a1), 0.08, rb * Math.sin(a1)],
+      [rt * Math.cos(a1), shaftTop, rt * Math.sin(a1)],
+      [rt * Math.cos(a0), shaftTop, rt * Math.sin(a0)],
+    ];
+    const nx = Math.cos((a0 + a1) * 0.5), nz = Math.sin((a0 + a1) * 0.5);
     const base = verts.length / 3;
-    for (const p of [p1, p2, p3, p4]) {
-      verts.push(p[0], p[1], p[2]);
-      vNormals.push(n[0], n[1], n[2]);
-      vColors.push(1, 0.78, 0.25, 0.85);
-    }
+    for (const v of p) { verts.push(...v); vNormals.push(nx, 0.025, nz); vColors.push(1, 0.70, 0.16, 0.78); }
     vIndices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
-  return makeMesh(verts, vNormals, vColors, new Uint16Array(vIndices));
+  // Flat annular pad makes the marker sit in the terrain, not float as a cube.
+  const outer = 0.48, inner = 0.38;
+  for (let i = 0; i < seg; i++) {
+    const a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
+    const p = [
+      [outer * Math.cos(a0), 0.035, outer * Math.sin(a0)],
+      [outer * Math.cos(a1), 0.035, outer * Math.sin(a1)],
+      [inner * Math.cos(a1), 0.035, inner * Math.sin(a1)],
+      [inner * Math.cos(a0), 0.035, inner * Math.sin(a0)],
+    ];
+    const base = verts.length / 3;
+    for (const v of p) { verts.push(...v); vNormals.push(0, 1, 0); vColors.push(1, 0.62, 0.10, 0.42); }
+    vIndices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  // Low-poly spherical cap at the top of the mast.
+  const orbBase = verts.length / 3, lat = 5, lon = 10, radius = 0.22;
+  for (let iy = 0; iy <= lat; iy++) {
+    const theta = Math.PI * iy / lat;
+    for (let ix = 0; ix <= lon; ix++) {
+      const phi = Math.PI * 2 * ix / lon;
+      const nx = Math.sin(theta) * Math.cos(phi), ny = Math.cos(theta), nz = Math.sin(theta) * Math.sin(phi);
+      verts.push(nx * radius, shaftTop + ny * radius, nz * radius);
+      vNormals.push(nx, ny, nz); vColors.push(1, 0.84, 0.34, 0.92);
+    }
+  }
+  for (let iy = 0; iy < lat; iy++) {
+    for (let ix = 0; ix < lon; ix++) {
+      const a = orbBase + iy * (lon + 1) + ix, b = a + lon + 1, c = b + 1, d = a + 1;
+      vIndices.push(a, b, d, d, b, c);
+    }
+  }
+  return makeMesh(verts, vNormals, vColors, new Uint32Array(vIndices));
 }

@@ -4,11 +4,10 @@
 // Built once at boot; rebuilt only on demand (terrain dig).
 // ============================================================
 
-import { HeightField, WORLD_SIZE, GRID, CELL } from '../world/heightfield.js';
-import { MAT, MAT_COLORS } from '../world/materials.js';
+import { HeightField, WORLD_SIZE } from '../world/heightfield.js';
 import { buildTerrainMesh, buildWaterMesh, buildBeaconMesh } from '../world/terrainmesh.js';
 import { mulberry32 } from '../engine/rng.js';
-import { boxMesh, cylinderMesh, coneMesh, planeMesh } from '../core/renderer/mesh.js';
+import { cylinderMesh, ellipsoidMesh } from '../core/renderer/mesh.js';
 import { mat4Model } from '../engine/math.js';
 
 export class Scene {
@@ -48,6 +47,10 @@ export class Scene {
       { x: 60, z: 150, half: 18 },
       { x: 130, z: 125, half: 18 },
     ];
+    const leafA = ellipsoidMesh(1.02, 1.24, 0.94, [0.14, 0.34, 0.15, 1], 7, 10, 0.08);
+    const leafB = ellipsoidMesh(0.73, 0.91, 0.76, [0.18, 0.40, 0.17, 1], 7, 9, 0.09);
+    const leafC = ellipsoidMesh(0.66, 0.80, 0.68, [0.11, 0.29, 0.14, 1], 7, 9, 0.07);
+    const pileMesh = ellipsoidMesh(1.4, 0.76, 1.2, [0.49, 0.46, 0.41, 1], 6, 9, 0.10);
     for (let i = 0; i < N; i++) {
       let tries = 0;
       let x = 0, z = 0, ok = false;
@@ -60,29 +63,36 @@ export class Scene {
       const h = this.ground.getHeight(x, z);
       const kind = rnd();
       if (kind < 0.38) {
-        // rock — flattened cylinder
-        const scale = 0.9 + rnd() * 1.5;
-        const mesh = cylinderMesh(0.75 * scale, 1.05 * scale, 1.15 * scale, 6, [0.34, 0.34, 0.36, 1]);
-        this.obstacles.push({ mesh, x, y: h + 0.4 * scale, z, yaw: rnd() * Math.PI * 2, rot: 0 });
+        // Irregular, faceted boulders instead of low-sided cylinders.
+        const scale = 0.75 + rnd() * 1.45;
+        const color = rnd() > 0.5 ? [0.34, 0.35, 0.37, 1] : [0.39, 0.37, 0.34, 1];
+        const rock = ellipsoidMesh(0.80 * scale, 0.66 * scale, 0.94 * scale, color, 5, 8, 0.18);
+        this.obstacles.push({ mesh: rock, x, y: h + 0.38 * scale, z, yaw: rnd() * Math.PI * 2, rot: 0 });
       } else if (kind < 0.72) {
-        // tree — cone + cylinder
-        const trunk = cylinderMesh(0.18, 0.26, 1.7, 6, [0.36, 0.24, 0.13, 1]);
-        const leaves = coneMesh(1.5, 2.7, 7, [0.13, 0.35, 0.14, 1]);
-        this.obstacles.push({ mesh: trunk, x, y: h + 0.75, z, yaw: 0, rot: 0 });
-        this.obstacles.push({ mesh: leaves, x, y: h + 2.9, z, yaw: 0, rot: 0 });
+        // Three overlapping leafy crowns make a rounded, organic tree silhouette.
+        const trunk = cylinderMesh(0.14, 0.22, 1.85, 10, [0.30, 0.19, 0.11, 1]);
+        const crownYaw = rnd() * Math.PI * 2;
+        this.obstacles.push({ mesh: trunk, x, y: h + 0.82, z, yaw: crownYaw, rot: 0 });
+        this.obstacles.push({ mesh: leafA, x, y: h + 2.37, z, yaw: crownYaw, rot: 0 });
+        this.obstacles.push({ mesh: leafB, x: x - 0.58, y: h + 2.06, z: z + 0.12, yaw: crownYaw + 0.7, rot: 0 });
+        this.obstacles.push({ mesh: leafC, x: x + 0.57, y: h + 2.03, z: z - 0.10, yaw: crownYaw - 0.5, rot: 0 });
       } else {
-        // gravel pile — flattened cone
-        const pile = coneMesh(1.4, 1.3, 8, [0.51, 0.49, 0.46, 1]);
-        this.obstacles.push({ mesh: pile, x, y: h + 0.6, z, yaw: 0, rot: 0 });
+        // Softly irregular gravel mound.
+        this.obstacles.push({ mesh: pileMesh, x, y: h + 0.54, z, yaw: rnd() * Math.PI * 2, rot: 0 });
       }
     }
   }
 
   _buildClouds() {
-    const cloud = planeMesh(36, 22, [0.94, 0.96, 1.0, 0.42]);
-    const positions = [[60, 32, 60], [180, 36, 120], [80, 30, 180], [150, 38, 30], [40, 31, 150]];
+    // Layered low-poly puffs replace the flat white rectangles in the sky.
+    const core = ellipsoidMesh(10.5, 1.45, 4.2, [0.91, 0.96, 1.0, 0.18], 8, 14, 0.02);
+    const puff = ellipsoidMesh(5.4, 1.8, 3.7, [0.98, 0.99, 1.0, 0.21], 8, 13, 0.02);
+    const positions = [[60, 52, 60], [180, 56, 120], [80, 50, 180], [150, 58, 30], [40, 53, 150]];
     for (const [x, y, z] of positions) {
-      this.clouds.push({ mesh: cloud, x, y, z, yaw: (x + z) * 0.01 });
+      const yaw = (x + z) * 0.01;
+      this.clouds.push({ mesh: core, x, y, z, yaw });
+      this.clouds.push({ mesh: puff, x: x - 5.4, y: y + 0.52, z: z + 0.4, yaw });
+      this.clouds.push({ mesh: puff, x: x + 5.1, y: y + 0.48, z: z - 0.35, yaw });
     }
   }
 

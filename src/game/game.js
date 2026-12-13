@@ -326,11 +326,13 @@ export class Game {
       gl.drawMesh(o.mesh, mat4Model(o.x, o.y, o.z, o.yaw, 0, 0));
     }
 
-    // clouds (unlit, translucent)
+    // clouds (unlit, translucent); they blend over the sky but never write depth
     gl.setBlend(true);
+    gl.setDepthMask(false);
     for (const c of scene.clouds) {
       gl.drawMesh(c.mesh, mat4Model(c.x, c.y, c.z, c.yaw, 0, 0), { shader: gl.unlit });
     }
+    gl.setDepthMask(true);
     gl.setBlend(false);
 
     // machines

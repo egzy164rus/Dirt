@@ -11,7 +11,7 @@ export class Camera {
   constructor() {
     this.yaw = 0;          // orbit yaw (machine + user offset)
     this.pitch = 0.44;      // elevation angle (radians)
-    this.dist = 30;
+    this.dist = 14.5;
     this.mode = 'orbit';   // 'orbit' | 'cab' | 'cinematic'
     this._smooth = { eye: [0, 4, 12], target: [0, 0, 0] };
     this._orbitYaw = 0;
@@ -21,7 +21,11 @@ export class Camera {
   }
 
   set focus(pos) { this._focus = pos; }
-  resetTo(yaw) { this._orbitYaw = yaw; this.yaw = yaw; }
+  resetTo(yaw = 0) {
+    // A mild three-quarter angle makes the boom and blade readable on first spawn.
+    this._orbitYaw = 0.90;
+    this.yaw = yaw + this._orbitYaw;
+  }
 
   get focus() { return this._focus || [0, 0, 0]; }
 
