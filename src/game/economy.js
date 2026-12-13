@@ -8,10 +8,12 @@ export const MACHINES = {
   excavator: {
     id: 'excavator', name: 'Экскаватор «EX 22»', ru: 'Экскаватор EX 22',
     buy: 18000, rent: 1400, desc: 'Котлованы, траншеи, погрузка',
+    icon: '🏗️',
   },
   bulldozer: {
     id: 'bulldozer', name: 'Бульдозер «CD 17»', ru: 'Бульдозер CD 17',
     buy: 14500, rent: 1000, desc: 'Планировка склонов, Auto-Leveling',
+    icon: '🚜',
   },
 };
 

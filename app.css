@@ -64,7 +64,12 @@ html, body {
 .screen { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(8, 6, 4, .62); backdrop-filter: blur(10px) saturate(120%); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 .screen.visible { opacity: 1; pointer-events: auto; }
 
-.panel { width: min(92vw, 720px); max-height: 92vh; overflow-y: auto; background: linear-gradient(180deg, #1b140d, #120d08); border: 1px solid rgba(255,215,77,.22); border-radius: 24px; padding: 26px 30px; box-shadow: 0 26px 60px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06); }
+.panel { width: min(92vw, 720px); max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: linear-gradient(180deg, #1b140d, #120d08); border: 1px solid rgba(255,215,77,.22); border-radius: 24px; padding: 26px 30px; box-shadow: 0 26px 60px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06); }
+#screen-garage .panel { display: flex; flex-direction: column; overflow: hidden; padding: 22px 26px; }
+#screen-garage .panel-head { flex-shrink: 0; }
+#screen-garage .garage-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#screen-garage .panel-foot { flex-shrink: 0; display: flex; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.09); background: linear-gradient(180deg, rgba(18,13,8,0) 0%, rgba(18,13,8,.88) 42%); }
+#screen-garage .garage-hint { flex-shrink: 0; margin-top: 10px; font-size: 11px; color: rgba(196,184,159,.75); text-align: center; letter-spacing: .3px; touch-action: pan-y; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.1); }
 .panel-head h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: .5px; color: #ffd74d; }
 .panel-foot { display: flex; gap: 12px; margin-top: 18px; }
@@ -88,6 +93,13 @@ html, body {
 .logo-sub { color: #c4b89f; letter-spacing: 5px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .title-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; width: min(72vw, 320px); }
 .title-footer { margin-top: 20px; font-size: 11px; color: rgba(196,184,159,.6); letter-spacing: 1px; }
+
+/* Panels: the global touch-action:none is for the canvas/joysticks.
+   Let screens scroll normally inside the panel (this is what made the
+   garage unreachable on touch devices). */
+.screen .panel { touch-action: pan-y; }
+.screen .panel * { touch-action: pan-y; }
+.screen .panel .btn, .screen .panel .garage-card { touch-action: auto; }
 
 /* All screens hide their interactive content unless visible: */
 .screen .btn, .screen .btn-control, .screen .toggle, .screen .segmented button, .screen .garage-card, .screen .hud-btn { pointer-events: none; }
@@ -135,3 +147,25 @@ html, body {
 
 /* The whole game uses visual-viewport, keep the canvas sharp: */
 canvas { touch-action: none; }
+
+/* Short landscape viewports (phone landscape) — compact garage */
+@media (max-height: 500px) {
+  .panel { max-height: 94vh; }
+  #screen-garage .panel { padding: 12px 16px; border-radius: 18px; }
+  .panel-head { padding-bottom: 8px; margin-bottom: 8px; gap: 8px; }
+  .panel-head h2 { font-size: 19px; }
+  .money { font-size: 17px; }
+  #screen-garage .garage-list { gap: 7px; }
+  .garage-card { padding: 9px 10px; gap: 9px; border-radius: 13px; }
+  .garage-card-icon { font-size: 24px; width: 44px; height: 44px; border-radius: 12px; }
+  .garage-card-title { font-size: 14px; }
+  .garage-card-desc { font-size: 10.5px; margin: 1px 0 4px; }
+  .garage-card-status { font-size: 9.5px; padding: 2px 7px; letter-spacing: 1px; }
+  .garage-owned { font-size: 11.5px; padding: 8px 6px; }
+  .garage-card-actions { gap: 4px; }
+  .garage-card-actions .btn { padding: 7px 11px; font-size: 12.5px; border-radius: 11px; line-height: 1.15; }
+  #screen-garage .panel-foot { margin-top: 8px; padding-top: 8px; gap: 8px; }
+  #screen-garage .panel-foot .btn { padding: 10px 16px; font-size: 15px; border-radius: 12px; }
+  #screen-garage .garage-hint { margin-top: 6px; font-size: 10px; line-height: 1.3; }
+  .btn { font-size: 14px; }
+}
