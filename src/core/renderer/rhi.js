@@ -12,7 +12,8 @@ export class RenderDevice {
   constructor(canvas) {
     const gl = canvas.getContext('webgl2', {
       antialias: true,
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: false,
       depth: true,
       stencil: false,
       powerPreference: 'high-performance',

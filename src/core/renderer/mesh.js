@@ -147,3 +147,71 @@ export function planeMesh(w, d, color = [0, 0, 0, 1]) {
   const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
   return makeMesh(positions, normals, colors, indices);
 }
+
+// ---------- transforms & merging (used to build detailed vehicles) ----------
+
+// Rotate/scale/translate a mesh in place (returns a new mesh).
+export function transformMesh(mesh, { rx = 0, ry = 0, rz = 0, tx = 0, ty = 0, tz = 0, s = 1 } = {}) {
+  const p = mesh.positions, n = mesh.normals, c = mesh.colors;
+  const count = p.length / 3;
+  const outP = new Array(p.length);
+  const outN = new Array(n.length);
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  for (let i = 0; i < count; i++) {
+    let x = p[i * 3] * s, y = p[i * 3 + 1] * s, z = p[i * 3 + 2] * s;
+    // X
+    let y1 = y * cx - z * sx, z1 = y * sx + z * cx; y = y1; z = z1;
+    // Y
+    let x1 = x * cy + z * sy; z1 = -x * sy + z * cy; x = x1; z = z1;
+    // Z
+    x1 = x * cz - y * sz; y1 = x * sz + y * cz; x = x1; y = y1;
+    outP[i * 3] = x + tx; outP[i * 3 + 1] = y + ty; outP[i * 3 + 2] = z + tz;
+
+    let nx = n[i * 3], ny = n[i * 3 + 1], nz = n[i * 3 + 2];
+    let ny1 = ny * cx - nz * sx, nz1 = ny * sx + nz * cx; ny = ny1; nz = nz1;
+    let nx1 = nx * cy + nz * sy; nz1 = -nx * sy + nz * cy; nx = nx1; nz = nz1;
+    nx1 = nx * cz - ny * sz; ny1 = nx * sz + ny * cz; nx = nx1; ny = ny1;
+    outN[i * 3] = nx; outN[i * 3 + 1] = ny; outN[i * 3 + 2] = nz;
+  }
+  return makeMesh(outP, outN, mesh.colors.slice(), mesh.indices.slice());
+}
+
+// Concatenate meshes into one draw call.
+export function mergeMeshes(meshes) {
+  let vCount = 0, iCount = 0;
+  for (const m of meshes) { vCount += m.positions.length / 3; iCount += m.indices.length; }
+  const positions = new Float32Array(vCount * 3);
+  const normals = new Float32Array(vCount * 3);
+  const colors = new Float32Array(vCount * 4);
+  const indices = new Uint16Array(iCount);
+  let vo = 0, io = 0;
+  for (const m of meshes) {
+    const vn = m.positions.length / 3;
+    positions.set(m.positions, vo * 3);
+    normals.set(m.normals, vo * 3);
+    colors.set(m.colors, vo * 4);
+    for (let i = 0; i < m.indices.length; i++) indices[io + i] = m.indices[i] + vo;
+    vo += vn; io += m.indices.length;
+  }
+  return makeMesh(positions, normals, colors, indices);
+}
+
+// Cylinder whose axis is X, Y or Z ('y' default).
+export function axCylinderMesh(radius, length, axis = 'y', seg = 12, color = [0.5, 0.5, 0.5, 1], taper = 1) {
+  const base = cylinderMesh(radius * taper, radius, length, seg, color);
+  if (axis === 'x') return transformMesh(base, { rz: Math.PI / 2 });
+  if (axis === 'z') return transformMesh(base, { rx: Math.PI / 2 });
+  return base;
+}
+
+// Rounded-ish box: a box with chamfered top edges faked by two stacked boxes.
+export function chamferBoxMesh(w, h, d, color, chamfer = 0.12, colorTop = null) {
+  const lower = boxMesh(w, h * (1 - chamfer), d, color);
+  const upper = boxMesh(w * (1 - chamfer * 1.6), h * chamfer, d * (1 - chamfer * 1.6), colorTop || color);
+  return mergeMeshes([
+    transformMesh(lower, { ty: -h * chamfer * 0.5 }),
+    transformMesh(upper, { ty: h * (1 - chamfer) * 0.5 }),
+  ]);
+}

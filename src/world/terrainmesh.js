@@ -50,15 +50,19 @@ export function buildTerrainMesh(hf) {
       const rockColor = MAT_COLORS[MAT.ROCK];
       // wet tint near water level
       const wet = h < -2.5 ? Math.max(0, Math.min(1, (-2.5 - h) / 2.5)) : 0;
-      const noise = fbm2(wx * 0.12, wz * 0.12, hf.seed + 555) * 0.05;
-      const tint = 1 + noise;
+      // layered colour variation so big flat areas don't read as one slab
+      const grain = fbm2(wx * 0.42, wz * 0.42, hf.seed + 555);
+      const patch = fbm2(wx * 0.055, wz * 0.055, hf.seed + 911);
+      const tint = 1 + (grain - 0.5) * 0.10 + (patch - 0.5) * 0.20;
 
       let r = lerpNum(base[0], rockColor[0], rockBlend);
       let g = lerpNum(base[1], rockColor[1], rockBlend);
       let b = lerpNum(base[2], rockColor[2], rockBlend);
       // slight wet darkening
       r *= 1 - wet * 0.18; g *= 1 - wet * 0.22; b *= 1 - wet * 0.2;
-      r *= tint; g *= tint; b *= tint;
+      // gentle slope shading (sun from the west)
+      const shade = 0.94 + Math.max(-1, Math.min(1, dx)) * 0.10 + (h * 0.004);
+      r *= tint * shade; g *= tint * shade; b *= tint * shade * 0.995;
 
       colors[idx * 4]     = r;
       colors[idx * 4 + 1] = g;

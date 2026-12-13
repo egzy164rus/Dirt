@@ -26,7 +26,7 @@ export class Bulldozer extends VehicleBase {
     this.bladeDepth = 2.4;
     this.dirtMoved = 0;
     this._autoTarget = null;
-    this.cabEyeLocal = [0, 3.0, 0.3];
+    this.cabEyeLocal = [0, 2.92, 0.55];
   }
 
   step(dt, input, hf) {

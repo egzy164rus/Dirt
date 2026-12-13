@@ -7,9 +7,9 @@ import { MAT } from '../world/materials.js';
 
 // Contract kinds (kept small, honest; see ROADMAP).
 export const CONTRACT_KINDS = {
-  digpit:  { name: 'Выкопать котлован',  hint: 'Снижать дно котлована', icon: '⛏' },
-  fill:    { name: 'Заполнить ямку',     hint: 'Поднять дно до уровня', icon: '🪣' },
-  level:   { name: 'Спланировать площадку', hint: 'Выровнять площадку', icon: '🎚' },
+  digpit:  { name: 'Выкопать котлован',  hint: 'Снижать дно котлована', icon: 'dig' },
+  fill:    { name: 'Заполнить ямку',     hint: 'Поднять дно до уровня', icon: 'dump' },
+  level:   { name: 'Спланировать площадку', hint: 'Выровнять площадку', icon: 'level' },
 };
 
 export class Contracts {
@@ -105,5 +105,12 @@ function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 export function contractKindRu(c) {
   if (!c) return '';
   const k = CONTRACT_KINDS[c.kind];
-  return `${k.icon} ${k.name}`;
+  return k.name;
+}
+
+// Icon name (see ui/icons.js) for the current contract kind.
+export function contractKindIcon(c) {
+  if (!c) return 'target';
+  const k = CONTRACT_KINDS[c.kind];
+  return (k && k.icon) || 'target';
 }

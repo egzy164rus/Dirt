@@ -11,7 +11,7 @@ export class Camera {
   constructor() {
     this.yaw = 0;          // orbit yaw (machine + user offset)
     this.pitch = 0.44;      // elevation angle (radians)
-    this.dist = 30;
+    this.dist = 16.5;
     this.mode = 'orbit';   // 'orbit' | 'cab' | 'cinematic'
     this._smooth = { eye: [0, 4, 12], target: [0, 0, 0] };
     this._orbitYaw = 0;
@@ -34,7 +34,7 @@ export class Camera {
 
   zoom(delta) {
     if (this.mode === 'cab') return;
-    this.dist = Math.max(12, Math.min(60, this.dist + delta));
+    this.dist = Math.max(9, Math.min(46, this.dist + delta));
   }
 
   apply(dt, machine) {
@@ -46,11 +46,11 @@ export class Camera {
       this.target = [WORLD_CENTER_X, 0, WORLD_CENTER_X];
       return;
     }
-    const fo = [machine.pos[0], (machine.groundY || 0) + 1.2, machine.pos[2]];
+    const fo = [machine.pos[0], (machine.groundY || 0) + 1.6, machine.pos[2]];
     if (this.mode === 'cinematic') {
       this._cinematicT += dt * 0.5;
       this.yaw = machine.yaw + Math.sin(this._cinematicT) * 0.9;
-      this.dist = 30;
+      this.dist = 16.5;
       this.pitch = 0.42;
     } else if (this.mode === 'cab') {
       const local = machine.cabEyeLocal ?? [0, 3.0, 0.5];
@@ -92,7 +92,7 @@ export class Camera {
   setCabYaw(yaw) { this._cabYaw = yaw; }
 
   view() { return mat4LookAt(this.eye, this.target, [0, 1, 0]); }
-  projection(aspect, near = 0.5, far = 400) {
+  projection(aspect, near = 0.22, far = 400) {
     return mat4Perspective(Math.PI / 3.6, aspect, near, far);
   }
 }

@@ -44,18 +44,23 @@ export class Screens {
 }
 
 // Garage machine card builder
+import { machineArt } from './machine-art.js';
+import { icon } from './icons.js';
+
 export function buildGarageCard(machine, state, actions) {
   const card = document.createElement('div');
   card.className = 'garage-card';
   const owned = state.owned[machine.id];
-  const kind = owned === 'owned' ? 'Владелец' : owned === 'rented' ? 'Аренда' : 'Не арендовано';
-  const statusClass = owned ? 'owned' : 'rent';
+
+  const kind = owned === 'owned' ? 'Куплено' : owned === 'rented' ? 'Аренда' : 'Не арендовано';
+  const kindClass = owned === 'owned' ? 'owned' : owned === 'rented' ? 'rent' : 'none';
+
   card.innerHTML = `
-    <div class="garage-card-icon">${machine.icon || '🚜'}</div>
+    <div class="garage-art">${machineArt(machine.id)}</div>
     <div class="garage-card-body">
       <div class="garage-card-title">${machine.name}</div>
       <div class="garage-card-desc">${machine.desc}</div>
-      <div class="garage-card-status ${statusClass}">${kind}</div>
+      <div class="garage-card-status ${kindClass}">${kind}</div>
     </div>
     <div class="garage-card-actions"></div>
   `;
@@ -63,18 +68,18 @@ export function buildGarageCard(machine, state, actions) {
   if (owned) {
     const note = document.createElement('div');
     note.className = 'garage-owned';
-    note.textContent = owned === 'owned' ? 'Продано ✓' : 'Арендовано ✓';
+    note.innerHTML = `${icon('check', { size: 14 })}<span>${owned === 'owned' ? 'В гараже' : 'Арендован'}</span>`;
     actionsEl.appendChild(note);
   } else {
     const rentBtn = document.createElement('button');
     rentBtn.className = 'btn btn-rent';
-    rentBtn.innerHTML = `Арендовать<br><span class="price">$${machine.rent.toLocaleString('en-US')}</span>`;
+    rentBtn.innerHTML = `<span>Арендовать</span><span class="price">$${machine.rent.toLocaleString('en-US')}</span>`;
     rentBtn.addEventListener('click', (e) => { e.stopPropagation(); actions.rent(machine.id); });
     actionsEl.appendChild(rentBtn);
 
     const buyBtn = document.createElement('button');
     buyBtn.className = 'btn btn-buy';
-    buyBtn.innerHTML = `Купить<br><span class="price">$${machine.buy.toLocaleString('en-US')}</span>`;
+    buyBtn.innerHTML = `<span>Купить</span><span class="price">$${machine.buy.toLocaleString('en-US')}</span>`;
     buyBtn.addEventListener('click', (e) => { e.stopPropagation(); actions.buy(machine.id); });
     actionsEl.appendChild(buyBtn);
   }

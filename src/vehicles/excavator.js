@@ -36,7 +36,7 @@ export class Excavator extends VehicleBase {
     this.bucketCapacity = 2.4;          // 0..1 normalized fill
     this.digDepthPerSec = 1.45;         // m/s at full capacity
   this.digRadius = 3.6;               // lateral scoop radius (covers ~2 grid cells)
-    this.cabEyeLocal = [-0.95, 2.55, -0.6];
+    this.cabEyeLocal = [-1.0, 2.48, -0.45];
     // bucket world tip cache (set during FK)
     this.bucketTip = [0, 0, 0];
     this.boomPivotLocal = [0.85, 2.05, -0.75];

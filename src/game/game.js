@@ -6,7 +6,7 @@
 import { Renderer } from '../core/renderer/renderer.js';
 import { Camera } from '../core/renderer/camera.js';
 import { Scene, LIGHT } from './scene.js';
-import { Contracts, contractKindRu } from './contracts.js';
+import { Contracts, contractKindRu, contractKindIcon } from './contracts.js';
 import { Economy, MACHINES } from './economy.js';
 import { SaveManager } from '../save/saver.js';
 import { AudioSystem } from '../audio/audio.js';
@@ -287,10 +287,11 @@ export class Game {
 
     // camera update
     camera.apply(dt, this.activeMachine);
+    if (this.activeMachine) this.activeMachine.cabHidden = camera.mode === 'cab';
 
     // sky
     gl.disableCulling();
-    gl.setClearColor(0.56, 0.72, 0.86, 1);
+    gl.setClearColor(0, 0, 0, 0);
     gl.clear();
 
     const uProj = camera.projection(window.innerWidth / window.innerHeight, 0.5, 400);
@@ -360,6 +361,7 @@ export class Game {
       machineName: this.activeMachine ? MACHINES[this.activeMachine.id]?.name ?? '' : '',
       contract: this.contracts.current ? {
         name: contractKindRu(this.contracts.current),
+        iconName: contractKindIcon(this.contracts.current),
         progress: this.contracts.current.progress ?? 0,
         reward: this.contracts.current.reward ?? 0,
       } : null,

@@ -9,6 +9,8 @@ import { HUD } from './ui/hud.js';
 import { Minimap } from './ui/minimap.js';
 import { Toast } from './ui/toast.js';
 import { Screens, SCREEN, buildGarageCard } from './ui/screens.js';
+import { icon, paintIcons } from './ui/icons.js';
+import { EMBLEM } from './ui/machine-art.js';
 import { Economy, MACHINES } from './game/economy.js';
 import { log } from './engine/log.js';
 
@@ -51,33 +53,25 @@ function buildButtons(machineId) {
   rightCol.innerHTML = '';
   leftCol.innerHTML = '';
   if (machineId === 'excavator') {
-    const dig = makeBtn('⛏ Копать', 'btn-control btn-primary-control', (down) => controls.press('dig', down));
-    rightCol.appendChild(dig);
-    const dump = makeBtn('🪣 Сброс', 'btn-control', (down) => controls.press('dump', down));
-    rightCol.appendChild(dump);
-    const hullL = makeBtn('◀', 'btn-control', (down) => controls.press('hullNeg', down));
-    const hullR = makeBtn('▶', 'btn-control', (down) => controls.press('hullPos', down));
-    leftCol.appendChild(hullL);
-    leftCol.appendChild(hullR);
+    rightCol.appendChild(makeBtn('Копать', 'dig', 'btn-control btn-primary-control', (down) => controls.press('dig', down)));
+    rightCol.appendChild(makeBtn('Сброс', 'dump', 'btn-control', (down) => controls.press('dump', down)));
+    leftCol.appendChild(makeBtn('', 'rotL', 'btn-control btn-icon-only', (down) => controls.press('hullNeg', down)));
+    leftCol.appendChild(makeBtn('', 'rotR', 'btn-control btn-icon-only', (down) => controls.press('hullPos', down)));
   } else if (machineId === 'bulldozer') {
-    const engage = makeBtn('🪚 Отвал', 'btn-control btn-primary-control', (down) => { if (down) controls.press('bladeToggle', true); });
-    rightCol.appendChild(engage);
-    const auto = makeBtn('🎯 Auto', 'btn-control', (down) => { if (down) controls.press('autoToggle', true); });
-    rightCol.appendChild(auto);
-    const slopeUp = makeBtn('+ уклон', 'btn-control', (down) => controls.press('slopeUp', down));
-    const slopeDown = makeBtn('− уклон', 'btn-control', (down) => controls.press('slopeDown', down));
-    leftCol.appendChild(slopeUp);
-    leftCol.appendChild(slopeDown);
+    rightCol.appendChild(makeBtn('Отвал', 'blade', 'btn-control btn-primary-control', (down) => { if (down) controls.press('bladeToggle', true); }));
+    rightCol.appendChild(makeBtn('Auto', 'auto', 'btn-control', (down) => { if (down) controls.press('autoToggle', true); }));
+    leftCol.appendChild(makeBtn('Уклон +', 'arrowUp', 'btn-control', (down) => controls.press('slopeUp', down)));
+    leftCol.appendChild(makeBtn('Уклон −', 'arrowDown', 'btn-control', (down) => controls.press('slopeDown', down)));
   }
   attachZoomLabel();
 }
 
 function attachZoomLabel() { /* pinch hint — intentionally silent */ }
 
-function makeBtn(label, cls, handler) {
+function makeBtn(label, iconName, cls, handler) {
   const btn = document.createElement('button');
   btn.className = cls;
-  btn.textContent = label;
+  btn.innerHTML = `${icon(iconName || 'gear', { size: 22 })}${label ? `<span class="btn-label">${label}</span>` : ''}`;
   btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); btn.classList.add('active'); handler(true); });
   btn.addEventListener('pointerup', (e) => { btn.classList.remove('active'); handler(false); });
   btn.addEventListener('pointercancel', () => { btn.classList.remove('active'); handler(false); });
@@ -262,6 +256,11 @@ function requestFullscreen() {
 }
 
 // ----- boot UI -----
+paintIcons();
+for (const id of ['title-emblem', 'splash-emblem']) {
+  const el = $(id);
+  if (el) el.innerHTML = EMBLEM;
+}
 refreshGarage();
 screens.show('title');
 
