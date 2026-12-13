@@ -6,9 +6,9 @@ import {
 } from '../core/renderer/mesh.js';
 import { mat4Model } from '../engine/math.js';
 
-const YEL = [0.94, 0.72, 0.16, 1];
-const YEL_L = [1.0, 0.86, 0.42, 1];
-const YEL_D = [0.66, 0.47, 0.10, 1];
+const YEL = [0.80, 0.60, 0.12, 1];
+const YEL_L = [0.95, 0.78, 0.26, 1];
+const YEL_D = [0.52, 0.38, 0.09, 1];
 const TRACK_C = [0.17, 0.16, 0.15, 1];
 const TRACK_D = [0.10, 0.095, 0.09, 1];
 const GRAY = [0.32, 0.30, 0.27, 1];
@@ -26,40 +26,41 @@ const ORANGE_L = [1.0, 0.62, 0.26, 1];
 // Crawler track: housing + tread pads + road wheels + sprockets + skirt.
 function trackUnit(len, width, height, wheelR) {
   const parts = [];
-  // housing (beveled)
-  parts.push(chamferBoxMesh(width, height * 0.88, len, TRACK_C, 0.16));
-  // side skirts
+  // housing (beveled, near-solid)
+  parts.push(chamferBoxMesh(width, height * 0.9, len, TRACK_C, 0.14));
+  // side skirt — taller dark panel with a steel top edge
   for (const side of [-1, 1]) {
-    parts.push(transformMesh(chamferBoxMesh(0.14, height * 0.62, len * 0.88, GRAY_L, 0.4), { tx: side * (width * 0.5 + 0.03), ty: height * 0.06 }));
+    parts.push(transformMesh(chamferBoxMesh(0.18, height * 0.82, len * 0.9, GRAY, 0.4), { tx: side * (width * 0.5 + 0.04), ty: height * 0.04 }));
+    parts.push(transformMesh(boxMesh(0.2, 0.09, len * 0.92, STEEL), { tx: side * (width * 0.5 + 0.05), ty: height * 0.45 }));
   }
-  // tread pads (bottom + alternating top)
-  const ridges = 8;
+  // tread pads (bottom + alternating top) — 14 heavy pads
+  const ridges = 14;
   for (let i = 0; i < ridges; i++) {
     const z = -len / 2 + (len / (ridges - 1)) * i;
-    const pad = chamferBoxMesh(width * 1.04, height * 0.11, len / (ridges * 1.85), TRACK_D, 0.42);
-    parts.push(transformMesh(pad, { ty: -height * 0.43, tz: z }));
-    if (i % 2 === 0) parts.push(transformMesh(pad, { ty: height * 0.43, tz: z }));
+    const pad = chamferBoxMesh(width * 1.06, height * 0.13, len / (ridges * 1.55), TRACK_D, 0.4);
+    parts.push(transformMesh(pad, { ty: -height * 0.45, tz: z }));
+    if (i % 2 === 0) parts.push(transformMesh(pad, { ty: height * 0.45, tz: z }));
   }
-  // road wheels + hub rings
+  // road wheels — 5 big wheels + chrome hubs
   for (const side of [-1, 1]) {
-    const wheels = 4;
+    const wheels = 5;
     for (let i = 0; i < wheels; i++) {
-      const z = -len * 0.32 + (len * 0.64 / (wheels - 1)) * i;
-      const w = axCylinderMesh(wheelR, width * 0.16, 'x', 14, GRAY);
-      parts.push(transformMesh(w, { tx: side * (width * 0.5 + 0.02), ty: -height * 0.12, tz: z }));
-      const ring = torusMesh(wheelR * 0.52, 0.05, 12, 6, CHROME);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.11), ty: -height * 0.12, tz: z, rz: Math.PI / 2 }));
+      const z = -len * 0.34 + (len * 0.68 / (wheels - 1)) * i;
+      const w = axCylinderMesh(wheelR, width * 0.17, 'x', 16, GRAY);
+      parts.push(transformMesh(w, { tx: side * (width * 0.5 + 0.03), ty: -height * 0.16, tz: z }));
+      const ring = torusMesh(wheelR * 0.4, 0.045, 12, 6, CHROME);
+      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.12), ty: -height * 0.16, tz: z, rz: Math.PI / 2 }));
     }
     // drive sprocket + idler at the ends
     for (const end of [-1, 1]) {
-      const sp = axCylinderMesh(wheelR * 0.82, width * 0.18, 'x', 14, TRACK_D);
-      parts.push(transformMesh(sp, { tx: side * (width * 0.5 + 0.02), ty: height * 0.1, tz: end * len * 0.4 }));
-      const ring = torusMesh(wheelR * 0.66, 0.06, 12, 6, STEEL);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.12), ty: height * 0.1, tz: end * len * 0.4, rz: Math.PI / 2 }));
+      const sp = axCylinderMesh(wheelR * 0.85, width * 0.2, 'x', 16, TRACK_D);
+      parts.push(transformMesh(sp, { tx: side * (width * 0.5 + 0.03), ty: height * 0.1, tz: end * len * 0.4 }));
+      const ring = torusMesh(wheelR * 0.5, 0.05, 12, 6, STEEL);
+      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.13), ty: height * 0.1, tz: end * len * 0.4, rz: Math.PI / 2 }));
     }
   }
   // top frame rail
-  parts.push(transformMesh(chamferBoxMesh(width * 0.84, height * 0.13, len * 0.92, GRAY, 0.32), { ty: height * 0.46 }));
+  parts.push(transformMesh(chamferBoxMesh(width * 0.86, height * 0.12, len * 0.92, GRAY, 0.3), { ty: height * 0.5 }));
   return mergeMeshes(parts);
 }
 
@@ -119,7 +120,7 @@ function hazardStripes(w, h, y, z, count = 5) {
 function houseMesh() {
   const parts = [];
   // main deck (tapered slightly toward top)
-  parts.push(frustumBoxMesh(1.28, 1.28, 1.16, 1.16, 1.15, YEL, YEL_L));
+  parts.push(frustumBoxMesh(1.3, 1.3, 1.14, 1.14, 1.15, YEL, YEL_L));
   // bottom skirt band
   parts.push(transformMesh(chamferBoxMesh(2.6, 0.22, 2.6, YEL_D, 0.32), { ty: -0.62 }));
   // counterweight at the rear (narrower at top)
@@ -143,13 +144,14 @@ function houseMesh() {
 function boomMesh() {
   const parts = [];
   // main tapered spine (wide at root, narrow at tip; tip = -Z)
-  const main = frustumBoxMesh(0.36, 0.38, 0.2, 0.28, 3.5, YEL, YEL_L);
+  const main = frustumBoxMesh(0.42, 0.44, 0.24, 0.3, 3.5, YEL, YEL_L);
   parts.push(transformMesh(main, { rx: -Math.PI / 2 }));
   // raised top rail
-  parts.push(transformMesh(frustumBoxMesh(0.14, 0.14, 0.09, 0.12, 3.2, YEL_D), { rx: -Math.PI / 2, ty: 0.4 }));
-  // hydraulic ram on top (chrome) + outer tube
-  parts.push(transformMesh(capsuleMesh(0.1, 2.1, 8, CHROME), { rx: -Math.PI / 2, ty: 0.55, tz: -0.55 }));
-  parts.push(transformMesh(axCylinderMesh(0.16, 0.6, 'z', 10, STEEL), { ty: 0.55, tz: 1.2 }));
+  parts.push(transformMesh(frustumBoxMesh(0.15, 0.15, 0.1, 0.14, 3.2, YEL_D), { rx: -Math.PI / 2, ty: 0.42 }));
+  // hydraulic ram on top (dark steel + chrome rod) + outer tube
+  parts.push(transformMesh(capsuleMesh(0.07, 1.9, 8, STEEL), { rx: -Math.PI / 2, ty: 0.58, tz: -0.62 }));
+  parts.push(transformMesh(capsuleMesh(0.05, 1.0, 6, CHROME), { rx: -Math.PI / 2, ty: 0.58, tz: -1.0 }));
+  parts.push(transformMesh(axCylinderMesh(0.13, 0.6, 'z', 10, GRAY), { ty: 0.58, tz: 1.18 }));
   // hinge pins (root + tip)
   parts.push(transformMesh(axCylinderMesh(0.15, 1.0, 'x', 10, STEEL), { tz: 1.62 }));
   parts.push(transformMesh(axCylinderMesh(0.14, 0.9, 'x', 10, STEEL), { tz: -1.58 }));
@@ -208,7 +210,7 @@ export function createExcavator(x, z, yaw) {
   const machine = new Excavator(x, z, yaw);
   machine.bodyOffsetY = 1.55;
 
-  const trackSide = trackUnit(3.7, 1.05, 0.92, 0.36);
+  const trackSide = trackUnit(3.7, 1.05, 0.92, 0.44);
 
   machine.meshes = {
     trackL: trackSide,
@@ -263,17 +265,19 @@ function hoodMesh() {
 
 function bladeMesh() {
   const parts = [];
-  // moldboard (slightly beveled plate)
-  parts.push(chamferBoxMesh(7.4, 2.0, 0.34, YEL, 0.12, YEL_L));
-  // top rail highlight
-  parts.push(transformMesh(chamferBoxMesh(7.4, 0.14, 0.5, YEL_L, 0.3), { ty: 0.98 }));
-  // 3 ribs
+  // moldboard — dark steel, curved slightly outward
+  parts.push(chamferBoxMesh(7.4, 2.0, 0.34, TRACK_C, 0.12, GRAY));
+  // top rail (bright steel edge)
+  parts.push(transformMesh(chamferBoxMesh(7.4, 0.16, 0.5, STEEL, 0.3), { ty: 0.98 }));
+  // 3 vertical ribs (dark)
   for (const bx of [-2.45, 0, 2.45]) {
-    parts.push(transformMesh(boxMesh(0.2, 2.0, 0.44, YEL_D), { tx: bx, tz: -0.14 }));
+    parts.push(transformMesh(chamferBoxMesh(0.24, 2.0, 0.44, GRAY, 0.3), { tx: bx, tz: -0.12 }));
   }
+  // yellow tab at the top center (brand accent)
+  parts.push(transformMesh(boxMesh(1.15, 0.5, 0.1, YEL), { ty: 0.55, tz: 0.19 }));
   // side guards
   for (const side of [-1, 1]) {
-    parts.push(transformMesh(frustumBoxMesh(0.13, 0.6, 0.09, 0.46, 1.85, YEL_D), { tx: side * 3.66, tz: -0.1 }));
+    parts.push(transformMesh(frustumBoxMesh(0.14, 0.6, 0.1, 0.46, 1.85, TRACK_C), { tx: side * 3.66, tz: -0.1 }));
   }
   // hazard stripes on the +Z face (visible from the machine)
   parts.push(hazardStripes(2.0, 0.13, -0.2, 0.18, 6));
@@ -300,7 +304,7 @@ export function createBulldozer(x, z, yaw) {
   const machine = new Bulldozer(x, z, yaw);
   machine.bodyOffsetY = 1.35;
 
-  const trackSide = trackUnit(4.1, 1.1, 1.0, 0.4);
+  const trackSide = trackUnit(4.1, 1.1, 1.0, 0.47);
 
   machine.meshes = {
     trackL: trackSide,

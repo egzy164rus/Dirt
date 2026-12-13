@@ -103,7 +103,7 @@ export class Scene {
 // renderer can apply them without touching the world config)
 export const LIGHT = {
   dir: [0.4, 0.85, 0.32],     // direction TO the sun
-  ambient: 0.5,
+  ambient: 0.42,
   sky: [0.56, 0.72, 0.86],    // fog/sky color (overcast dirt-town sky)
   fogNear: 120,
   fogFar: 380,

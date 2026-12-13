@@ -11,7 +11,7 @@ export class Camera {
   constructor() {
     this.yaw = 0;          // orbit yaw (machine + user offset)
     this.pitch = 0.40;      // elevation angle (radians)
-    this.dist = 16.5;
+    this.dist = 13.5;
     this.mode = 'orbit';   // 'orbit' | 'cab' | 'cinematic'
     this._smooth = { eye: [0, 4, 12], target: [0, 0, 0] };
     this._orbitYaw = 0.62;
