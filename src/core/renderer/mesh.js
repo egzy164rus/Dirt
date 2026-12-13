@@ -85,7 +85,7 @@ export function cylinderMesh(rTop, rBottom, h, seg = 10, color = [0.5, 0.5, 0.5,
     positions.push(rBottom * cx1, y0, rBottom * cz1);
     positions.push(rTop * cx1, y1, rTop * cz1);
     positions.push(rTop * cx0, y1, rTop * cz0);
-    for (let k = 0; k < 4; k++) { normals.push(nx / nn, k === 0 || k === 1 ? 0.35 : 0.35, nz / nn); }
+    for (let k = 0; k < 4; k++) { normals.push(nx / nn, 0, nz / nn); }
     const rr = color[3] ?? 1;
     for (let k = 0; k < 4; k++) colors.push(color[0], color[1], color[2], rr);
     const b = (positions.length / 3) - 4;

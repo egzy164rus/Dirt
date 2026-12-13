@@ -246,10 +246,93 @@ function hullPoint(machine, lx, ly, lz) {
   return machine.localToWorld([lx, ly, lz], machine.hullYaw ?? 0);
 }
 
-function worldBase(machine, lx, ly, lz, yaw) {
-  // world position of a cab-local point.
-  const w = hullPoint(machine, lx, ly, lz);
-  return [w[0], w[1], w[2]];
+function drawHullPart(renderer, machine, mesh, local) {
+  const p = hullPoint(machine, local[0], local[1], local[2]);
+  const yaw = machine.yaw + (machine.hullYaw ?? 0);
+  renderer.drawMesh(mesh, mat4Model(p[0], p[1], p[2], yaw, machine.pitch * 0.7, machine.roll * 0.7));
+}
+
+function drawTracks(renderer, machine, centerX, trackWidth, rollerZs) {
+  const yaw = machine.yaw, pitch = machine.pitch, roll = machine.roll;
+  for (const side of [-1, 1]) {
+    const track = side < 0 ? machine.meshes.trackL : machine.meshes.trackR;
+    const p = hullPoint(machine, side * centerX, 0.50, 0);
+    renderer.drawMesh(track, mat4Model(p[0], p[1], p[2], yaw, pitch, roll));
+
+    // Road wheels and small hubs break up the formerly solid rectangular track blocks.
+    for (const z of rollerZs) {
+      const outerX = side * (centerX + trackWidth * 0.47);
+      const wheel = hullPoint(machine, outerX, 0.50, z);
+      const wheelMat = mat4Model(wheel[0], wheel[1], wheel[2], yaw, pitch, roll + Math.PI / 2);
+      renderer.drawMesh(machine.meshes.roller, wheelMat);
+      const hub = hullPoint(machine, side * (centerX + trackWidth * 0.55), 0.50, z);
+      const hubMat = mat4Model(hub[0], hub[1], hub[2], yaw, pitch, roll + Math.PI / 2);
+      renderer.drawMesh(machine.meshes.hub, hubMat);
+      renderer.drawMesh(machine.meshes.hubBolt, hubMat);
+    }
+  }
+}
+
+function drawCab(renderer, machine, center, dims, roofCenter) {
+  const [x, y, z] = center, [w, h, d] = dims;
+  drawHullPart(renderer, machine, machine.meshes.cab, center);
+  drawHullPart(renderer, machine, machine.meshes.windowFront, [x, y + 0.02, z - d / 2 - 0.015]);
+  drawHullPart(renderer, machine, machine.meshes.windowRear, [x, y + 0.02, z + d / 2 + 0.015]);
+
+  // Thin pillars and rails frame the tinted glass instead of a solid yellow cabin block.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      drawHullPart(renderer, machine, machine.meshes.cabPillar, [x + sx * (w / 2 - 0.045), y, z + sz * (d / 2 - 0.045)]);
+    }
+    drawHullPart(renderer, machine, machine.meshes.cabRailZ, [x + sx * (w / 2 - 0.04), y + h * 0.23, z]);
+  }
+  for (const sz of [-1, 1]) {
+    drawHullPart(renderer, machine, machine.meshes.cabRailX, [x, y + h * 0.23, z + sz * (d / 2 - 0.04)]);
+  }
+  drawHullPart(renderer, machine, machine.meshes.roof, roofCenter);
+}
+
+function lerpPoint(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+function offsetX(p, x) { return [p[0] + x, p[1], p[2]]; }
+
+function cylinderBetweenMatrix(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const Y = [dx / len, dy / len, dz / len];
+  const ref = Math.abs(Y[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const normalize = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; };
+  const X = normalize(cross(ref, Y));
+  const Z = cross(X, Y);
+  return [
+    X[0], X[1], X[2], 0,
+    Y[0] * len, Y[1] * len, Y[2] * len, 0,
+    Z[0], Z[1], Z[2], 0,
+    (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5, 1,
+  ];
+}
+
+function drawCylinderBetween(renderer, mesh, a, b) {
+  renderer.drawMesh(mesh, cylinderBetweenMatrix(a, b));
+}
+
+function drawHydraulic(renderer, machine, aLocal, bLocal, sideOffset = 0.38) {
+  const a = hullPoint(machine, ...offsetX(aLocal, sideOffset));
+  const b = hullPoint(machine, ...offsetX(bLocal, sideOffset));
+  const mid = lerpPoint(a, b, 0.59);
+  drawCylinderBetween(renderer, machine.meshes.hydraulic, a, mid);
+  drawCylinderBetween(renderer, machine.meshes.piston, mid, b);
+}
+
+function drawXJoint(renderer, machine, local) {
+  const p = hullPoint(machine, ...local);
+  const mat = mat4Model(p[0], p[1], p[2], machine.yaw + (machine.hullYaw ?? 0), machine.pitch * 0.7, machine.roll * 0.7 + Math.PI / 2);
+  renderer.drawMesh(machine.meshes.joint, mat);
+  renderer.drawMesh(machine.meshes.jointCore, mat);
+  renderer.drawMesh(machine.meshes.hubBolt, mat);
 }
 
 export function drawMachine(renderer, machine) {
@@ -273,16 +356,14 @@ export function drawMachine(renderer, machine) {
 
   if (machine.hullYaw !== undefined) {
     // ---------------- EXCAVATOR ----------------
-    // tracks
-    const pL = hullPoint(machine, -1.1, 0.5, 0);
-    const pR = hullPoint(machine, 1.1, 0.5, 0);
-    renderer.drawMesh(m.trackL, mat4Model(pL[0], pL[1], pL[2], machine.yaw, machine.pitch, machine.roll));
-    renderer.drawMesh(m.trackR, mat4Model(pR[0], pR[1], pR[2], machine.yaw, machine.pitch, machine.roll));
-    renderer.drawMesh(m.trackFrame, mat4Model(machine.pos[0], machine.groundY + 0.95, machine.pos[2], machine.yaw, machine.pitch, machine.roll));
+    drawTracks(renderer, machine, 1.10, 1.06, [-1.20, 0, 1.20]);
+    const frame = hullPoint(machine, 0, 0.91, 0);
+    renderer.drawMesh(m.trackFrame, mat4Model(frame[0], frame[1], frame[2], machine.yaw, machine.pitch, machine.roll));
 
-    // upper body at mid-height (absolute)
-    const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], yawAll, pitchAll, rollAll);
+    const yawAll = machine.yaw + machine.hullYaw;
+    const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], yawAll, machine.pitch * 0.7, machine.roll * 0.7);
     renderer.drawMesh(m.body, bodyMat);
+    drawHullPart(renderer, machine, m.engineCover, [0, 2.10, 0.65]);
 
     // cab + window + roof (cab-local points)
     if (!firstPerson) {
@@ -294,21 +375,44 @@ export function drawMachine(renderer, machine) {
       renderer.drawMesh(m.roof, mat4Model(roofW[0], roofW[1], roofW[2], yawAll, pitchAll, rollAll));
     }
 
-    // arm FK
+    drawCab(renderer, machine, [-1.0, 2.18, -0.78], [1.12, 1.15, 1.16], [-1.0, 2.86, -0.78]);
+    for (const sx of [-1, 1]) {
+      drawHullPart(renderer, machine, m.headlight, [sx * 0.82, 1.54, -1.28]);
+    }
+
+    // Tapered boom/stick, chrome piston rods, and exposed hinge pins.
     const parts = machine.partMatrices();
     renderer.drawMesh(m.boom, parts.boom);
     renderer.drawMesh(m.stick, parts.stick);
+    const pivot = machine.boomPivotLocal;
+    const boomTip = machine.localBoomTip();
+    const stickTip = machine.localStickTip();
+    const boomAnchor = [0.34, 1.32, 0.18];
+    const boomMount = offsetX(lerpPoint(pivot, boomTip, 0.76), 0.10);
+    drawHydraulic(renderer, machine, boomAnchor, boomMount, 0.34);
+    const stickAnchor = lerpPoint(pivot, boomTip, 0.68);
+    const stickMount = lerpPoint(boomTip, stickTip, 0.82);
+    drawHydraulic(renderer, machine, stickAnchor, stickMount, 0.36);
+
     renderer.drawMesh(m.bucket, parts.bucket);
+    for (const x of [-0.56, -0.28, 0, 0.28, 0.56]) {
+      renderer.drawMesh(m.bucketTooth, mat4Mul(parts.bucket, mat4Translate(x, -0.53, -0.48)));
+    }
+    drawXJoint(renderer, machine, pivot);
+    drawXJoint(renderer, machine, boomTip);
+    drawXJoint(renderer, machine, stickTip);
   } else {
     // ---------------- BULLDOZER ----------------
-    const sideL = hullPoint(machine, -1.35, 0.55, 0);
-    const sideR = hullPoint(machine, 1.35, 0.55, 0);
-    renderer.drawMesh(m.trackL, mat4Model(sideL[0], sideL[1], sideL[2], machine.yaw, machine.pitch, machine.roll));
-    renderer.drawMesh(m.trackR, mat4Model(sideR[0], sideR[1], sideR[2], machine.yaw, machine.pitch, machine.roll));
+    drawTracks(renderer, machine, 1.35, 1.10, [-1.35, 0, 1.35]);
+    const frame = hullPoint(machine, 0, 0.94, 0);
+    renderer.drawMesh(m.trackFrame, mat4Model(frame[0], frame[1], frame[2], machine.yaw, machine.pitch, machine.roll));
 
-    // body absolute
-    const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], machine.yaw, pitchAll, rollAll);
+    const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], machine.yaw, machine.pitch * 0.7, machine.roll * 0.7);
     renderer.drawMesh(m.body, bodyMat);
+    drawHullPart(renderer, machine, m.hood, [0, 0.98, -1.48]);
+    for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) drawHullPart(renderer, machine, m.vent, [x, 1.34, -1.47]);
+    const exhaust = hullPoint(machine, 0.77, 1.55, -0.88);
+    renderer.drawMesh(m.exhaust, mat4Model(exhaust[0], exhaust[1], exhaust[2], machine.yaw, machine.pitch * 0.7, machine.roll * 0.7));
 
     const hoodW = hullPoint(machine, 0, 0.9, -1.55);
     renderer.drawMesh(m.hood, mat4Model(hoodW[0], hoodW[1], hoodW[2], machine.yaw, pitchAll, rollAll));
@@ -324,10 +428,19 @@ export function drawMachine(renderer, machine) {
 
     const parts = machine.partMatrices();
     renderer.drawMesh(m.blade, parts.blade);
+    const armL = hullPoint(machine, -1.83, 1.0, -2.20);
+    const armR = hullPoint(machine, 1.83, 1.0, -2.20);
+    renderer.drawMesh(m.armL, mat4Model(armL[0], armL[1], armL[2], machine.yaw, machine.pitch * 0.7, machine.roll * 0.7));
+    renderer.drawMesh(m.armR, mat4Model(armR[0], armR[1], armR[2], machine.yaw, machine.pitch * 0.7, machine.roll * 0.7));
 
-    const armL = hullPoint(machine, -2.3, 0.95, -2.4);
-    const armR = hullPoint(machine, 2.3, 0.95, -2.4);
-    renderer.drawMesh(m.armL, mat4Model(armL[0], armL[1], armL[2], machine.yaw, 0, 0));
-    renderer.drawMesh(m.armR, mat4Model(armR[0], armR[1], armR[2], machine.yaw, 0, 0));
+    // Blade lift cylinders move with the cutting edge instead of appearing as loose boxes.
+    const bladeY = machine.bladeHeight;
+    for (const side of [-1, 1]) {
+      const a = hullPoint(machine, side * 0.92, 1.05, -1.10);
+      const b = hullPoint(machine, side * 2.45, 0.58 + bladeY, -2.72);
+      const mid = lerpPoint(a, b, 0.56);
+      drawCylinderBetween(renderer, m.hydraulic, a, mid);
+      drawCylinderBetween(renderer, m.piston, mid, b);
+    }
   }
 }

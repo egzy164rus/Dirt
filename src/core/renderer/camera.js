@@ -21,7 +21,11 @@ export class Camera {
   }
 
   set focus(pos) { this._focus = pos; }
-  resetTo(yaw) { this._orbitYaw = yaw; this.yaw = yaw; }
+  resetTo(yaw = 0) {
+    // A mild three-quarter angle makes the boom and blade readable on first spawn.
+    this._orbitYaw = 0.90;
+    this.yaw = yaw + this._orbitYaw;
+  }
 
   get focus() { return this._focus || [0, 0, 0]; }
 
