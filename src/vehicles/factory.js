@@ -26,62 +26,65 @@ const ORANGE_L = [1.0, 0.62, 0.26, 1];
 // Crawler track: housing + tread pads + road wheels + sprockets + skirt.
 function trackUnit(len, width, height, wheelR) {
   const parts = [];
-  // housing (beveled, near-solid)
-  parts.push(chamferBoxMesh(width, height * 0.9, len, TRACK_C, 0.14));
-  // side skirt — taller dark panel with a steel top edge
+  // housing — near-solid dark crawler
+  parts.push(chamferBoxMesh(width, height * 0.92, len, TRACK_C, 0.14));
+  // side skirt — dark panel with a steel top edge
   for (const side of [-1, 1]) {
-    parts.push(transformMesh(chamferBoxMesh(0.18, height * 0.82, len * 0.9, GRAY, 0.4), { tx: side * (width * 0.5 + 0.04), ty: height * 0.04 }));
-    parts.push(transformMesh(boxMesh(0.2, 0.09, len * 0.92, STEEL), { tx: side * (width * 0.5 + 0.05), ty: height * 0.45 }));
+    parts.push(transformMesh(chamferBoxMesh(0.18, height * 0.86, len * 0.92, GRAY, 0.4), { tx: side * (width * 0.5 + 0.04), ty: height * 0.04 }));
+    parts.push(transformMesh(boxMesh(0.2, 0.1, len * 0.92, STEEL), { tx: side * (width * 0.5 + 0.05), ty: height * 0.47 }));
   }
-  // tread pads (bottom + alternating top) — 14 heavy pads
-  const ridges = 14;
+  // tread pads — 16 heavy pads along the bottom, alternating top teeth
+  const ridges = 16;
   for (let i = 0; i < ridges; i++) {
     const z = -len / 2 + (len / (ridges - 1)) * i;
-    const pad = chamferBoxMesh(width * 1.06, height * 0.13, len / (ridges * 1.55), TRACK_D, 0.4);
-    parts.push(transformMesh(pad, { ty: -height * 0.45, tz: z }));
-    if (i % 2 === 0) parts.push(transformMesh(pad, { ty: height * 0.45, tz: z }));
+    const pad = chamferBoxMesh(width * 1.06, height * 0.14, len / (ridges * 1.5), TRACK_D, 0.42);
+    parts.push(transformMesh(pad, { ty: -height * 0.46, tz: z }));
+    if (i % 2 === 0) parts.push(transformMesh(pad, { ty: height * 0.46, tz: z }));
   }
-  // road wheels — 5 big wheels + chrome hubs
+  // road wheels — 5 large wheels + chrome hubs (big drive sprocket at front)
   for (const side of [-1, 1]) {
     const wheels = 5;
     for (let i = 0; i < wheels; i++) {
       const z = -len * 0.34 + (len * 0.68 / (wheels - 1)) * i;
-      const w = axCylinderMesh(wheelR, width * 0.17, 'x', 16, GRAY);
+      const w = axCylinderMesh(wheelR, width * 0.18, 'x', 16, GRAY);
       parts.push(transformMesh(w, { tx: side * (width * 0.5 + 0.03), ty: -height * 0.16, tz: z }));
-      const ring = torusMesh(wheelR * 0.4, 0.045, 12, 6, CHROME);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.12), ty: -height * 0.16, tz: z, rz: Math.PI / 2 }));
+      const ring = torusMesh(wheelR * 0.42, 0.05, 12, 6, CHROME);
+      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.13), ty: -height * 0.16, tz: z, rz: Math.PI / 2 }));
     }
     // drive sprocket + idler at the ends
     for (const end of [-1, 1]) {
-      const sp = axCylinderMesh(wheelR * 0.85, width * 0.2, 'x', 16, TRACK_D);
+      const sp = axCylinderMesh(wheelR * 0.88, width * 0.22, 'x', 16, TRACK_D);
       parts.push(transformMesh(sp, { tx: side * (width * 0.5 + 0.03), ty: height * 0.1, tz: end * len * 0.4 }));
-      const ring = torusMesh(wheelR * 0.5, 0.05, 12, 6, STEEL);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.13), ty: height * 0.1, tz: end * len * 0.4, rz: Math.PI / 2 }));
+      const ring = torusMesh(wheelR * 0.55, 0.055, 12, 6, STEEL);
+      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.14), ty: height * 0.1, tz: end * len * 0.4, rz: Math.PI / 2 }));
     }
   }
   // top frame rail
-  parts.push(transformMesh(chamferBoxMesh(width * 0.86, height * 0.12, len * 0.92, GRAY, 0.3), { ty: height * 0.5 }));
+  parts.push(transformMesh(chamferBoxMesh(width * 0.88, height * 0.11, len * 0.92, GRAY, 0.3), { ty: height * 0.5 }));
   return mergeMeshes(parts);
 }
 
 // Corner-pillar glass cab: sloped housing, glass panes, pillars, yellow belt.
 function cabMesh(w, h, d, opts = {}) {
   const parts = [];
-  // lower housing (tapers from wide base to narrower top)
-  parts.push(frustumBoxMesh(w * 0.5, d * 0.5, w * 0.37, d * 0.37, h, CABIN, null));
+  // base belt (low dark frame) — cab is mostly glass
+  parts.push(transformMesh(chamferBoxMesh(w * 0.96, 0.26, d * 0.96, CABIN, 0.32), { ty: -h * 0.42 }));
   // yellow belt at the base
-  parts.push(transformMesh(chamferBoxMesh(w * 0.92, 0.18, d * 0.92, YEL, 0.3), { ty: -h * 0.44 }));
-  // glass band — front + both sides
-  const gy = h * 0.02;
-  const gh = h * 0.48;
-  parts.push(transformMesh(boxMesh(w * 0.66, gh, 0.06, GLASS), { ty: gy, tz: d * 0.5 - 0.03 }));
+  parts.push(transformMesh(chamferBoxMesh(w * 0.98, 0.16, d * 0.98, YEL, 0.3), { ty: -h * 0.34 }));
+  // glass band — front + back + both sides (tall, mostly glass)
+  const gh = h * 0.66;
+  const gy = h * 0.06;
+  parts.push(transformMesh(boxMesh(w * 0.8, gh, 0.06, GLASS), { ty: gy, tz: d * 0.5 - 0.03 }));
+  parts.push(transformMesh(boxMesh(w * 0.72, gh * 0.6, 0.06, GLASS), { ty: gy - 0.06, tz: -d * 0.5 + 0.03 }));
   for (const side of [-1, 1]) {
-    parts.push(transformMesh(boxMesh(0.06, gh, d * 0.72, GLASS), { tx: side * (w * 0.5 - 0.03), ty: gy }));
+    parts.push(transformMesh(boxMesh(0.06, gh, d * 0.78, GLASS), { tx: side * (w * 0.5 - 0.03), ty: gy }));
   }
   // corner pillars
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    parts.push(transformMesh(boxMesh(0.14, h * 0.64, 0.14, BLACK), { tx: sx * (w * 0.5 - 0.08), ty: -h * 0.04, tz: sz * (d * 0.5 - 0.08) }));
+    parts.push(transformMesh(boxMesh(0.15, h * 0.78, 0.15, BLACK), { tx: sx * (w * 0.5 - 0.08), ty: -h * 0.02, tz: sz * (d * 0.5 - 0.08) }));
   }
+  // interior frame hint
+  parts.push(transformMesh(boxMesh(0.5, 0.62, 0.5, BLACK), { ty: -h * 0.1, tz: 0 }));
   return mergeMeshes(parts);
 }
 
@@ -132,7 +135,12 @@ function houseMesh() {
     parts.push(transformMesh(boxMesh(0.9, 0.05, 0.12, [0.45, 0.34, 0.08, 1]), { ty: 0.63, tx: 0.5, tz: -0.28 + i * 0.3 }));
   }
   // engine grille (front)
-  parts.push(transformMesh(boxMesh(1.0, 0.36, 0.06, BLACK), { ty: 0.12, tz: 1.32 }));
+  parts.push(transformMesh(boxMesh(1.0, 0.4, 0.06, BLACK), { ty: 0.12, tz: 1.32 }));
+  for (let i = 0; i < 4; i++) {
+    parts.push(transformMesh(boxMesh(0.9, 0.05, 0.03, STEEL), { ty: 0.02 + i * 0.1, tz: 1.35 }));
+  }
+  // accent stripe on the deck front
+  parts.push(transformMesh(boxMesh(1.28, 0.1, 0.06, [0.16, 0.35, 0.55, 1]), { ty: 0.5, tz: 1.28 }));
   // exhaust muffler + capsule stack
   parts.push(transformMesh(boxMesh(0.2, 0.3, 0.2, BLACK), { ty: 0.7, tx: 0.78, tz: 0.62 }));
   parts.push(transformMesh(capsuleMesh(0.11, 0.42, 8, STEEL), { ty: 0.98, tx: 0.78, tz: 0.62 }));
@@ -217,9 +225,9 @@ export function createExcavator(x, z, yaw) {
     trackR: trackSide,
     trackFrame: trackFrameMesh(),
     body: houseMesh(),
-    cab: cabMesh(1.24, 1.4, 1.32),
+    cab: cabMesh(1.36, 1.55, 1.42),
     window: windowMesh(),
-    roof: roofMesh(1.36, 1.44),
+    roof: roofMesh(1.5, 1.58),
     boom: boomMesh(),
     stick: stickMesh(),
     bucket: bucketMesh(),
@@ -265,16 +273,18 @@ function hoodMesh() {
 
 function bladeMesh() {
   const parts = [];
-  // moldboard — dark steel, curved slightly outward
-  parts.push(chamferBoxMesh(7.4, 2.0, 0.34, TRACK_C, 0.12, GRAY));
+  // curved moldboard — 3 segments forming a scoop
+  parts.push(transformMesh(chamferBoxMesh(7.4, 0.78, 0.3, TRACK_C, 0.1, GRAY), { ty: -0.62, tz: 0.04, rx: -0.18 }));
+  parts.push(transformMesh(chamferBoxMesh(7.4, 0.86, 0.32, TRACK_C, 0.1, GRAY), { ty: 0.12, rx: 0.05 }));
+  parts.push(transformMesh(chamferBoxMesh(7.4, 0.82, 0.3, TRACK_C, 0.1, GRAY), { ty: 0.78, tz: 0.13, rx: 0.42 }));
   // top rail (bright steel edge)
-  parts.push(transformMesh(chamferBoxMesh(7.4, 0.16, 0.5, STEEL, 0.3), { ty: 0.98 }));
+  parts.push(transformMesh(chamferBoxMesh(7.5, 0.16, 0.46, STEEL, 0.3), { ty: 1.1, tz: 0.14, rx: 0.35 }));
   // 3 vertical ribs (dark)
   for (const bx of [-2.45, 0, 2.45]) {
-    parts.push(transformMesh(chamferBoxMesh(0.24, 2.0, 0.44, GRAY, 0.3), { tx: bx, tz: -0.12 }));
+    parts.push(transformMesh(chamferBoxMesh(0.24, 2.0, 0.5, GRAY, 0.3), { tx: bx, tz: -0.1 }));
   }
   // yellow tab at the top center (brand accent)
-  parts.push(transformMesh(boxMesh(1.15, 0.5, 0.1, YEL), { ty: 0.55, tz: 0.19 }));
+  parts.push(transformMesh(boxMesh(1.15, 0.5, 0.12, YEL), { ty: 0.5, tz: 0.15 }));
   // side guards
   for (const side of [-1, 1]) {
     parts.push(transformMesh(frustumBoxMesh(0.14, 0.6, 0.1, 0.46, 1.85, TRACK_C), { tx: side * 3.66, tz: -0.1 }));
@@ -282,10 +292,10 @@ function bladeMesh() {
   // hazard stripes on the +Z face (visible from the machine)
   parts.push(hazardStripes(2.0, 0.13, -0.2, 0.18, 6));
   // cutting edge + rub rail
-  parts.push(transformMesh(boxMesh(7.5, 0.26, 0.42, STEEL), { ty: -0.88 }));
-  parts.push(transformMesh(boxMesh(7.55, 0.12, 0.2, BLACK), { ty: -1.04, tz: 0.08 }));
+  parts.push(transformMesh(boxMesh(7.5, 0.28, 0.46, STEEL), { ty: -0.96, tz: -0.02 }));
+  parts.push(transformMesh(boxMesh(7.55, 0.12, 0.22, BLACK), { ty: -1.12, tz: 0.1 }));
   // beacon
-  parts.push(transformMesh(sphereMesh(0.11, 8, ORANGE_L), { ty: 1.06, tz: 0.02 }));
+  parts.push(transformMesh(sphereMesh(0.11, 8, ORANGE_L), { ty: 1.12, tz: 0.1 }));
   return mergeMeshes(parts);
 }
 
@@ -311,9 +321,9 @@ export function createBulldozer(x, z, yaw) {
     trackR: trackSide,
     body: bullBodyMesh(),
     hood: hoodMesh(),
-    cab: cabMesh(1.42, 1.44, 1.4),
+    cab: cabMesh(1.62, 1.72, 1.52),
     window: windowMesh(),
-    roof: roofMesh(1.56, 1.56),
+    roof: roofMesh(1.78, 1.74),
     blade: bladeMesh(),
     armL: armMesh(),
     armR: armMesh(),
