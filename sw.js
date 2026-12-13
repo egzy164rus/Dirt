@@ -1,4 +1,4 @@
-// Service worker: network-first documents, cache-first app assets.
+// Service worker: cache-first strategy for the shell.
 // The app is 100% self-contained (no CDN) — safe to cache everything.
 const CACHE = 'dirt-town-v5';
 const SHELL = [
