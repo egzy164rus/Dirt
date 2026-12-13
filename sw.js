@@ -1,6 +1,6 @@
 // Service worker: cache-first strategy for the shell.
 // The app is 100% self-contained (no CDN) — safe to cache everything.
-const CACHE = 'dirt-town-v3';
+const CACHE = 'dirt-town-v4';
 const SHELL = [
   './index.html',
   './app.css',
@@ -50,6 +50,20 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (!e.request.url.startsWith(self.location.origin)) return;
+  // Navigations: network-first so deploys land immediately; fall back to cache offline.
+  const isNav = e.request.mode === 'navigate' || e.request.destination === 'document';
+  if (isNav) {
+    e.respondWith(
+      fetch(e.request).then(resp => {
+        if (resp && resp.status === 200) {
+          const clone = resp.clone();
+          caches.open(CACHE).then(c => c.put(e.request, clone));
+        }
+        return resp;
+      }).catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
       if (resp && resp.status === 200 && resp.type === 'basic') {
