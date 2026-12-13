@@ -46,7 +46,7 @@ export function buildTerrainMesh(hf) {
       const mat = hf.mats[hf.idx(vx, vz)];
       const base = MAT_COLORS[mat];
       // rock blend slope
-      const rockBlend = Math.max(0, Math.min(1, (slope - 0.5) * 2.2));
+      const rockBlend = Math.max(0, Math.min(1, (slope - 0.85) * 2.6));
       const rockColor = MAT_COLORS[MAT.ROCK];
       // wet tint near water level
       const wet = h < -2.5 ? Math.max(0, Math.min(1, (-2.5 - h) / 2.5)) : 0;
