@@ -8,7 +8,7 @@ import { HeightField, WORLD_SIZE, GRID, CELL } from '../world/heightfield.js';
 import { MAT, MAT_COLORS } from '../world/materials.js';
 import { buildTerrainMesh, buildWaterMesh, buildBeaconMesh } from '../world/terrainmesh.js';
 import { mulberry32 } from '../engine/rng.js';
-import { boxMesh, cylinderMesh, coneMesh, planeMesh } from '../core/renderer/mesh.js';
+import { cylinderMesh, coneMesh, sphereMesh, mergeMeshes, transformMesh } from '../core/renderer/mesh.js';
 import { mat4Model } from '../engine/math.js';
 
 export class Scene {
@@ -79,10 +79,18 @@ export class Scene {
   }
 
   _buildClouds() {
-    const cloud = planeMesh(36, 22, [0.94, 0.96, 1.0, 0.42]);
-    const positions = [[60, 32, 60], [180, 36, 120], [80, 30, 180], [150, 38, 30], [40, 31, 150]];
+    // puffy clouds — clusters of squashed spheres
+    const positions = [[120, 27, -80], [220, 29, -40], [230, 28, 120], [175, 30, 190], [120, 29, 230], [45, 28, 200], [-60, 27, 150], [-70, 28, 60], [-50, 29, -40]];
     for (const [x, y, z] of positions) {
-      this.clouds.push({ mesh: cloud, x, y, z, yaw: (x + z) * 0.01 });
+      const puffs = [
+        { dx: 0, dy: 0, dz: 0, r: 4.6, s: 0.66 },
+        { dx: 3.4, dy: -0.45, dz: 1.1, r: 3.3, s: 0.6 },
+        { dx: -3.2, dy: -0.55, dz: 0.7, r: 3.1, s: 0.58 },
+        { dx: 1.0, dy: 1.15, dz: -0.9, r: 2.8, s: 0.7 },
+      ];
+      const parts = puffs.map(p => transformMesh(sphereMesh(p.r, 10, [0.965, 0.97, 1.0, 0.55], p.s), { tx: p.dx, ty: p.dy, tz: p.dz }));
+      const mesh = mergeMeshes(parts);
+      this.clouds.push({ mesh, x, y, z, yaw: (x + z) * 0.01 });
     }
   }
 
@@ -97,8 +105,8 @@ export const LIGHT = {
   dir: [0.4, 0.85, 0.32],     // direction TO the sun
   ambient: 0.5,
   sky: [0.56, 0.72, 0.86],    // fog/sky color (overcast dirt-town sky)
-  fogNear: 85,
-  fogFar: 260,
+  fogNear: 120,
+  fogFar: 380,
 };
 
 export function transformFor(x, y, z, yaw = 0, pitch = 0, roll = 0) {

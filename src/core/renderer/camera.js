@@ -10,18 +10,18 @@ import { mat4Model, mat4LookAt, mat4Perspective, mat4RotY } from '../../engine/m
 export class Camera {
   constructor() {
     this.yaw = 0;          // orbit yaw (machine + user offset)
-    this.pitch = 0.44;      // elevation angle (radians)
+    this.pitch = 0.40;      // elevation angle (radians)
     this.dist = 16.5;
     this.mode = 'orbit';   // 'orbit' | 'cab' | 'cinematic'
     this._smooth = { eye: [0, 4, 12], target: [0, 0, 0] };
-    this._orbitYaw = 0;
+    this._orbitYaw = 0.62;
     this._cinematicT = 0;
     this.eye = [0, 4, 12];
     this.target = [0, 0, 0];
   }
 
   set focus(pos) { this._focus = pos; }
-  resetTo(yaw) { this._orbitYaw = yaw; this.yaw = yaw; }
+  resetTo(yaw) { this._orbitYaw = 0.62; this.yaw = yaw + 0.62; }
 
   get focus() { return this._focus || [0, 0, 0]; }
 

@@ -306,6 +306,7 @@ export class Game {
     lit.setVec3('uSky', LIGHT.sky);
     lit.setFloat('uFogNear', LIGHT.fogNear);
     lit.setFloat('uFogFar', LIGHT.fogFar);
+    lit.setVec3('uCameraPos', camera.eye);
     // unlit needs proj/view only (clouds, beacon, shadows)
     unlit.use();
     unlit.setMat4('uProj', uProj);
@@ -327,9 +328,22 @@ export class Game {
       gl.drawMesh(o.mesh, mat4Model(o.x, o.y, o.z, o.yaw, 0, 0));
     }
 
-    // clouds (unlit, translucent)
+    // clouds (unlit, translucent) — keep a loose ring of puffs overhead
+    const focus = this.camera?.target ?? [120, 0, 120];
+    const eye = this.camera?.eye ?? [120, 13, 25];
+    const nClouds = scene.clouds.length;
+    const fx = focus[0] - eye[0], fz = focus[2] - eye[2];
+    const fLen = Math.hypot(fx, fz) || 1;
+    const fwdX = fx / fLen, fwdZ = fz / fLen;
+    const leftX = -fwdZ, leftZ = fwdX;
     gl.setBlend(true);
-    for (const c of scene.clouds) {
+    for (let i = 0; i < nClouds; i++) {
+      const c = scene.clouds[i];
+      const dist = 40 + (i % 3) * 30;
+      const lat = ((i * 37) % 130) - 65;
+      c.x = focus[0] + fwdX * dist + leftX * lat;
+      c.z = focus[2] + fwdZ * dist + leftZ * lat;
+      c.y = 14 + (i % 3) * 4;
       gl.drawMesh(c.mesh, mat4Model(c.x, c.y, c.z, c.yaw, 0, 0), { shader: gl.unlit });
     }
     gl.setBlend(false);
