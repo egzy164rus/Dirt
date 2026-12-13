@@ -1,0 +1,62 @@
+// Service worker: cache-first strategy for the shell.
+// The app is 100% self-contained (no CDN) — safe to cache everything.
+const CACHE = 'dirt-town-v2';
+const SHELL = [
+  './index.html',
+  './app.css',
+  './manifest.webmanifest',
+  './src/audio/audio.js',
+  './src/core/renderer/camera.js',
+  './src/core/renderer/gl.js',
+  './src/core/renderer/mesh.js',
+  './src/core/renderer/renderer.js',
+  './src/core/renderer/rhi.js',
+  './src/core/renderer/shader.js',
+  './src/core/world.js',
+  './src/engine/log.js',
+  './src/engine/math.js',
+  './src/engine/rng.js',
+  './src/game/contracts.js',
+  './src/game/economy.js',
+  './src/game/game.js',
+  './src/game/scene.js',
+  './src/main.js',
+  './src/save/saver.js',
+  './src/ui/controls.js',
+  './src/ui/hud.js',
+  './src/ui/joystick.js',
+  './src/ui/minimap.js',
+  './src/ui/screens.js',
+  './src/ui/toast.js',
+  './src/vehicles/bulldozer.js',
+  './src/vehicles/excavator.js',
+  './src/vehicles/factory.js',
+  './src/vehicles/vehiclebase.js',
+  './src/world/heightfield.js',
+  './src/world/materials.js',
+  './src/world/terrainmesh.js'
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (!e.request.url.startsWith(self.location.origin)) return;
+  e.respondWith(
+    caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
+      if (resp && resp.status === 200 && resp.type === 'basic') {
+        const clone = resp.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+      }
+      return resp;
+    }))
+  );
+});

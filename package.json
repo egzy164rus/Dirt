@@ -1,0 +1,12 @@
+{
+  "name": "dirt-town-mobile",
+  "version": "0.1.0",
+  "description": "Dirt Town Mobile — custom-engine landscape PWA prototype (terrain deformation, excavator, bulldozer)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

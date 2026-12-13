@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0b08">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dirt Town">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Dirt Town Mobile</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a140d'/%3E%3Ccircle cx='12' cy='20' r='6' fill='%23d99a1a'/%3E%3Crect x='6' y='8' width='20' height='5' rx='2' fill='%23f0b53a'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a140d'/%3E%3Ccircle cx='12' cy='20' r='6' fill='%23d99a1a'/%3E%3Crect x='6' y='8' width='20' height='5' rx='2' fill='%23f0b53a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div id="game">
+    <!-- 3D viewport -->
+    <canvas id="gl"></canvas>
+
+    <!-- HUD chrome -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-pill" data-hud="money">$0</div>
+        <div class="hud-contract">
+          <div class="hud-contract-name" data-hud="contract-name">—</div>
+          <div class="hud-contract-bar"><div class="hud-contract-fill" data-hud="contract-progress" style="width:0%"></div></div>
+          <div class="hud-contract-meta"><span data-hud="contract-pct">0%</span><span class="sep">·</span><span data-hud="contract-reward"></span></div>
+        </div>
+        <button class="hud-btn" id="btn-camera" title="Камера (M)">🎥</button>
+        <button class="hud-btn" id="btn-pause" title="Пауза">⏸</button>
+      </div>
+      <div class="hud-bottom">
+        <div class="hud-machine-chip"><span data-hud="machine"></span></div>
+      </div>
+    </div>
+
+    <canvas id="minimap" width="112" height="112"></canvas>
+
+    <!-- Touch controls -->
+    <div id="joysticks" class="hidden">
+      <div class="joystick-area joystick-left" id="joy-left"><div class="joystick-ring"></div></div>
+      <div class="joystick-area joystick-right" id="joy-right"><div class="joystick-ring"></div></div>
+      <div class="button-col button-col-r" id="buttons-right"></div>
+      <div class="button-col button-col-l" id="buttons-left"></div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toasts"></div>
+
+    <!-- Title -->
+    <div class="screen visible" id="screen-title">
+      <div class="title-inner">
+        <div class="logo-badge">⛏</div>
+        <h1 class="logo">DIRT<br>TOWN</h1>
+        <div class="logo-sub">MOBILE · custom engine</div>
+        <div class="title-buttons">
+          <button class="btn btn-primary" id="btn-play">▶&nbsp; Играть</button>
+          <button class="btn" id="btn-continue">⏵&nbsp; Продолжить</button>
+          <button class="btn btn-ghost" id="btn-help">❓&nbsp; Управление</button>
+          <button class="btn btn-ghost" id="btn-settings">⚙&nbsp; Настройки</button>
+        </div>
+        <div class="title-footer">Одиночная PWA · своё ядро · без сторонних движков</div>
+      </div>
+    </div>
+
+    <!-- Garage -->
+    <div class="screen" id="screen-garage">
+      <div class="panel">
+        <div class="panel-head"><h2>🚗&nbsp;Гараж</h2><div class="money" data-hud="money-garage">$0</div></div>
+        <div id="garage-list" class="garage-list"></div>
+        <div class="panel-foot">
+          <button class="btn btn-primary" id="btn-spawn">▶&nbsp; Играть</button>
+          <button class="btn btn-ghost" id="btn-garage-back">← Назад</button>
+        </div>
+        <div class="garage-hint">Аренда — одна покупка; покупка — бессрочная. Контракты приносят деньги.</div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div class="screen" id="screen-pause">
+      <div class="panel">
+        <div class="panel-head"><h2>⏸&nbsp;Пауза</h2></div>
+        <div class="pause-buttons">
+          <button class="btn btn-primary" id="btn-resume">▶&nbsp; Продолжить</button>
+          <button class="btn" id="btn-save">💾&nbsp; Сохранить</button>
+          <button class="btn" id="btn-settings-2">⚙&nbsp; Настройки</button>
+          <button class="btn btn-danger" id="btn-quit">⏏&nbsp; Выйти в меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="screen" id="screen-settings">
+      <div class="panel">
+        <div class="panel-head"><h2>⚙&nbsp;Настройки</h2></div>
+        <div class="setting-row"><span>Звук</span><button class="toggle" id="toggle-sound">Вкл</button></div>
+        <div class="setting-row"><span>Качество графики</span>
+          <div class="segmented" id="seg-quality">
+            <button data-q="low">Низкое</button>
+            <button data-q="med" class="active">Среднее</button>
+            <button data-q="high">Высокое</button>
+          </div>
+        </div>
+        <div class="setting-row"><span>Фоновая музыка</span><button class="toggle" id="toggle-music">Выкл</button></div>
+        <div class="setting-row"><span>Автосохранение</span><button class="toggle active" id="toggle-autosave">Вкл</button></div>
+        <div class="panel-foot"><button class="btn btn-primary" id="btn-settings-back">✔&nbsp; Готово</button></div>
+        <div class="settings-reset"><button class="btn btn-danger" id="btn-reset">🗑&nbsp; Сбросить прогресс</button></div>
+      </div>
+    </div>
+
+    <!-- Help -->
+    <div class="screen" id="screen-help">
+      <div class="panel">
+        <div class="panel-head"><h2>❓&nbsp;Управление</h2></div>
+        <div class="help-grid">
+          <div class="help-col">
+            <h3>Левый стик</h3>
+            <p>Движение / поворот техники</p>
+            <h3>Правый стик</h3>
+            <p>Гидравлика (стрела / подъем ковша / отвал)</p>
+            <h3>Кнопки справа</h3>
+            <p>Копать / сбросить / включение / автовыравнивание</p>
+          </div>
+          <div class="help-col">
+            <h3>Камера</h3>
+            <p>Тянуть пальцем по экрану — вращение · щип — зум · M — смена камеры</p>
+            <h3>Клавиатура</h3>
+            <p>W/S — газ · A/D — поворот · ↑/↓ — стрела · ←/→ — рукоять · Q/E — верхняя часть · Пробел — копать · Enter — сливать · M — камера · Esc — пауза</p>
+            <h3>Сохранения</h3>
+            <p>Автосохранение играет каждые ~9 секунд и при паузе</p>
+          </div>
+        </div>
+        <div class="panel-foot"><button class="btn btn-primary" id="btn-help-back">✔&nbsp; Понятно</button></div>
+      </div>
+    </div>
+
+    <div id="rotate-hint">📱 Поверните устройство горизонтально</div>
+
+    <div id="splash"><div class="splash-spinner">🛢</div><div class="splash-text">Загрузка…</div></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
