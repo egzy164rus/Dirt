@@ -53,7 +53,6 @@ function buildButtons(machineId) {
   rightCol.innerHTML = '';
   leftCol.innerHTML = '';
   if (machineId === 'excavator') {
-    rightCol.appendChild(makeBtn('Копать', 'dig', 'btn-control btn-primary-control', (down) => controls.press('dig', down)));
     rightCol.appendChild(makeBtn('Сброс', 'dump', 'btn-control', (down) => controls.press('dump', down)));
     leftCol.appendChild(makeBtn('', 'rotL', 'btn-control btn-icon-only', (down) => controls.press('hullNeg', down)));
     leftCol.appendChild(makeBtn('', 'rotR', 'btn-control btn-icon-only', (down) => controls.press('hullPos', down)));

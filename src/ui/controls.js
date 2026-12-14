@@ -1,6 +1,6 @@
 // ============================================================
 // controls.js — input layer.
-// Held buttons (dig, slope, hull) vs edge buttons (dump,
+// Held buttons (slope, hull) vs edge buttons (dump,
 // toggles). Keyboard fallback + camera drag + pinch/wheel zoom.
 // ============================================================
 
@@ -12,7 +12,7 @@ export class Controls {
     this.state = {
       drive: 0, turn: 0,
       boom: 0, stick: 0, bucket: 0, hull: 0,
-      dig: false, dump: false,
+      dump: false,
       blade: 0, bladeToggle: false, autoToggle: false,
       slopeUp: false, slopeDown: false,
       brake: false, cameraToggle: false,
@@ -111,7 +111,6 @@ export class Controls {
       stick: (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0),
       bucket: (k.has('KeyX') ? 1 : 0) - (k.has('KeyZ') ? 1 : 0),
       hull: (k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0),
-      dig: k.has('Space'),
       brake: k.has('KeyR'),
       slopeUp: k.has('Digit3'),
       slopeDown: k.has('Digit4'),
@@ -132,7 +131,6 @@ export class Controls {
     s.bucket = clampIn(kb.bucket);
     s.hull = clampIn(Math.abs(hullBtn) > Math.abs(kb.hull) ? hullBtn : kb.hull);
 
-    s.dig = h.has('dig') || kb.dig;
     s.dump = e.has('dump');
     s.blade = clampIn(Math.abs(this._joyRight.dy * -1) > 0.15 ? this._joyRight.dy * -1 : kb.boom);
     s.bladeToggle = e.has('bladeToggle');

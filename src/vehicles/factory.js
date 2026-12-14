@@ -194,23 +194,38 @@ function stickMesh() {
 
 function bucketMesh() {
   const parts = [];
-  // back shell (wide at back +Z, narrows toward the lip -Z)
-  parts.push(transformMesh(frustumBoxMesh(0.66, 0.55, 0.5, 0.34, 1.05, [0.55, 0.42, 0.16, 1], [0.44, 0.33, 0.12, 1]), { rx: -Math.PI / 2, tz: 0 }));
-  // back rib
-  parts.push(transformMesh(boxMesh(1.2, 0.72, 0.07, [0.42, 0.32, 0.12, 1]), { tz: 0.47 }));
-  // floor plate
-  parts.push(transformMesh(boxMesh(1.32, 0.16, 0.78, [0.5, 0.38, 0.14, 1]), { ty: -0.42, tz: -0.12 }));
-  // side cheek plates
-  for (const side of [-1, 1]) {
-    parts.push(transformMesh(boxMesh(0.07, 0.68, 0.86, [0.44, 0.33, 0.12, 1]), { tx: side * 0.62, tz: -0.08 }));
+  const SHELL = [0.74, 0.55, 0.12, 1];
+  const SHELL_D = [0.56, 0.41, 0.10, 1];
+  const cy = -0.02, cz = -0.02, r = 0.5;
+  // curved scoop back — arc of 7 thin segments from the lip (front-bottom) up to the hook (back-top)
+  const th0 = 0, th1 = 2.4;
+  const segs = 7;
+  const onArc = (th) => [cy + Math.sin(th) * r, cz - Math.cos(th) * r];
+  for (let i = 0; i < segs; i++) {
+    const a0 = th0 + (th1 - th0) * (i / segs);
+    const a1 = th0 + (th1 - th0) * ((i + 1) / segs);
+    const [py0, pz0] = onArc(a0);
+    const [py1, pz1] = onArc(a1);
+    const dy = py1 - py0, dz = pz1 - pz0;
+    const len = Math.hypot(dy, dz);
+    const segMesh = boxMesh(1.42, 0.1, len + 0.06, i % 2 ? SHELL : SHELL_D);
+    parts.push(transformMesh(segMesh, { ty: (py0 + py1) / 2, tz: (pz0 + pz1) / 2, rx: Math.atan2(dy, dz) }));
   }
-  // cutting edge
-  parts.push(transformMesh(boxMesh(1.42, 0.11, 0.13, STEEL), { ty: -0.5, tz: -0.48 }));
+  // hook plate (top of the back — where the stick attaches)
+  parts.push(transformMesh(boxMesh(0.72, 0.34, 0.14, SHELL_D), { ty: 0.38, tz: 0.4 }));
+  // side cheek plates — angled, cup-shaped
+  for (const side of [-1, 1]) {
+    parts.push(transformMesh(boxMesh(0.09, 0.8, 1.06, SHELL_D), { tx: side * 0.76, ty: 0.02, tz: 0.16, rx: -0.18 }));
+  }
+  // cutting edge at the lip
+  parts.push(transformMesh(boxMesh(1.5, 0.1, 0.16, STEEL), { ty: -0.52, tz: -0.47, rx: 0.3 }));
   // teeth
   for (let i = 0; i < 5; i++) {
-    const tx = -0.56 + (1.12 / 4) * i;
-    parts.push(transformMesh(coneMesh(0.09, 0.3, 6, STEEL), { tx, ty: -0.64, tz: -0.44, rx: Math.PI + 0.3 }));
+    const tx = -0.58 + (1.16 / 4) * i;
+    parts.push(transformMesh(coneMesh(0.1, 0.36, 6, STEEL), { tx, ty: -0.6, tz: -0.46, rx: Math.PI + 0.3 }));
   }
+  // back rib
+  parts.push(transformMesh(boxMesh(1.28, 0.1, 0.1, SHELL_D), { ty: -0.3, tz: 0.28, rx: 0.35 }));
   return mergeMeshes(parts);
 }
 

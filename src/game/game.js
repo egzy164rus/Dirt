@@ -207,12 +207,10 @@ export class Game {
     }
     if (s.dump && this._activeMachineKind() === 'excavator' && this.activeMachine.bucketFill > 0) {
       this.audio.clank();
+      this.activeMachine._pendingDump = true;   // delivered once, inside physicsTick
     }
-    if (s.dig && this._activeMachineKind() === 'excavator') {
+    if (this._activeMachineKind() === 'excavator' && this.activeMachine && this.activeMachine.justDug) {
       this.audio.rumble(0.3, 0.8);
-    }
-    if (s.dig && this._activeMachineKind() === 'bulldozer') {
-      this.audio.rumble(0.3, 0.9);
     }
 
     // clear one-shot state flags so the vehicle sees a single toggle
@@ -231,7 +229,7 @@ export class Game {
     this.activeMachine.step(dt, s, this.scene.ground);
 
     // auto engine hum
-    this.audio.setEngine(Math.abs(s.drive) * 0.9 + (s.dig ? 0.3 : 0));
+    this.audio.setEngine(Math.abs(s.drive) * 0.9 + (this._activeMachineKind() === 'excavator' && this.activeMachine && this.activeMachine.justDug ? 0.3 : 0));
 
     // contracts
     this._updateContracts(dt);

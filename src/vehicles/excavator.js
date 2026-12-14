@@ -90,6 +90,11 @@ export class Excavator extends VehicleBase {
   step(dt, input, hf) {
     super.step(dt, input, hf);
 
+    if (this._pendingDump) {
+      this._pendingDump = false;
+      this._dump(hf);
+    }
+
     // upper body rotation
     const hullIn = clamp(input.hull ?? 0, -1, 1);
     this.hullYaw = clamp(this.hullYaw + hullIn * this.upperYawSpeed * dt, -this.maxHullYaw, this.maxHullYaw);
@@ -106,23 +111,35 @@ export class Excavator extends VehicleBase {
     const bucketIn = clamp(input.bucket ?? 0, -1, 1);
     this.bucketAngle = clamp(this.bucketAngle - bucketIn * this.bucketSpeed * dt, -1.1, 1.45);
 
+    // auto-curl: once the bucket tip is in the ground, the bucket curls forward on its own
+    // (like a real scoop) unless the player is holding a bucket input
+    if (Math.abs(input.bucket ?? 0) < 0.05 && this.bucketFill < 1 && this._digCooldown <= 0) {
+      const tip = this.bucketTip;
+      const terrainH = hf.getHeight(tip[0], tip[2]);
+      if (terrainH - tip[1] >= 0.05) {
+        this.bucketAngle = clamp(this.bucketAngle + 1.9 * dt, -1.1, 1.45);
+      }
+    }
+
     this.updateBucketTip();
     this._digCooldown = Math.max(0, this._digCooldown - dt);
 
-    if (input.dig) this._dig(dt, hf);
     if (input.dump) this._dump(hf);
+    this._dig(dt, hf);
 
     return this;
   }
 
   _dig(dt, hf) {
+    this.justDug = false;
     if (this._digCooldown > 0) return;
     if (this.bucketFill >= 1) return;
     const tip = this.bucketTip;
     const terrainH = hf.getHeight(tip[0], tip[2]);
-    // safety: only dig when bucket is near/under terrain
+    // only dig when the bucket tip is at/below the ground — scooping by lowering the bucket
     const tipDepth = terrainH - tip[1];
-    if (tipDepth < -0.9) return;   // bucket way above ground — nothing to dig
+    if (tipDepth < 0.05) return;
+    this.justDug = true;
     // material at the tip
     const mat = hf.getMaterial(tip[0], tip[2]);
     const diggability = 1 - 0.62 * (mat === MAT.ROCK ? 1 : mat === MAT.GRAVEL ? 0.45 : mat === MAT.CLAY ? 0.35 : 0.1);
