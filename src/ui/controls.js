@@ -19,8 +19,9 @@ export class Controls {
       cameraRotateDX: 0, cameraRotateDY: 0, zoomDelta: 0,
     };
 
-    this._joyLeft = { active: false, dx: 0, dy: 0 };
-    this._joyRight = { active: false, dx: 0, dy: 0 };
+    this._joyLeft = { active: false, dx: 0, dy: 0 };   // dial: boom (dy) + hull (dx)
+    this._joyRight = { active: false, dx: 0, dy: 0 };  // dial: stick (dy) + bucket (dx)
+    this._joyDrive = { active: false, dx: 0, dy: 0 };  // small joystick: drive/turn
     this._keys = new Set();
     this._held = new Set();
     this._edge = new Set();
@@ -90,6 +91,9 @@ export class Controls {
   setJoyRight(dx, dy, active) {
     this._joyRight.dx = dx; this._joyRight.dy = dy; this._joyRight.active = active;
   }
+  setJoyDrive(dx, dy, active) {
+    this._joyDrive.dx = dx; this._joyDrive.dy = dy; this._joyDrive.active = active;
+  }
 
   // ----- buttons ----------
   press(name, down) {
@@ -116,22 +120,26 @@ export class Controls {
       slopeDown: k.has('Digit4'),
     };
 
-    const drive = Math.abs(this._joyLeft.dy * -1) > Math.abs(kb.drive) ? this._joyLeft.dy * -1 : kb.drive;
-    const turn = Math.abs(this._joyLeft.dx) > Math.abs(kb.turn) ? this._joyLeft.dx : kb.turn;
-    const boom = Math.abs(this._joyRight.dy * -1) > Math.abs(kb.boom) ? this._joyRight.dy * -1 : kb.boom;
-    const stick = Math.abs(this._joyRight.dx) > Math.abs(kb.stick) ? this._joyRight.dx : kb.stick;
-
-    const hullBtn = (h.has('hullPos') ? 1 : 0) - (h.has('hullNeg') ? 1 : 0);
+    // left dial = boom (vertical) + hull (horizontal)
+    const boom = Math.abs(this._joyLeft.dy * -1) > Math.abs(kb.boom) ? this._joyLeft.dy * -1 : kb.boom;
+    const hull = Math.abs(this._joyLeft.dx) > 0.05 ? this._joyLeft.dx : kb.hull;
+    // right dial = stick (vertical) + bucket (horizontal)
+    const stick = Math.abs(this._joyRight.dy * -1) > Math.abs(kb.stick) ? this._joyRight.dy * -1 : kb.stick;
+    const bucket = Math.abs(this._joyRight.dx) > 0.05 ? this._joyRight.dx : kb.bucket;
+    // small joystick = drive/turn
+    const drive = Math.abs(this._joyDrive.dy * -1) > Math.abs(kb.drive) ? this._joyDrive.dy * -1 : kb.drive;
+    const turn = Math.abs(this._joyDrive.dx) > Math.abs(kb.turn) ? this._joyDrive.dx : kb.turn;
 
     const s = this.state;
     s.drive = clampIn(drive);
     s.turn = clampIn(turn);
     s.boom = clampIn(boom);
     s.stick = clampIn(stick);
-    s.bucket = clampIn(kb.bucket);
-    s.hull = clampIn(Math.abs(hullBtn) > Math.abs(kb.hull) ? hullBtn : kb.hull);
+    s.bucket = clampIn(bucket);
+    s.hull = clampIn(hull);
 
     s.dump = e.has('dump');
+    // bulldozer keeps blade via the right dial's vertical axis (left drive joystick is bottom-left)
     s.blade = clampIn(Math.abs(this._joyRight.dy * -1) > 0.15 ? this._joyRight.dy * -1 : kb.boom);
     s.bladeToggle = e.has('bladeToggle');
     s.autoToggle = e.has('autoToggle');

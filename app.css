@@ -173,23 +173,83 @@ canvas { touch-action: none; }
    JOYSTICKS + ACTION BUTTONS
    ============================================================ */
 #joysticks { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
-.joystick-area {
-  position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  width: 128px; height: 128px; border-radius: 50%;
+/* subtle dark grid panel along the bottom (matches the reference mock-up) */
+#joysticks::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
   background:
-    radial-gradient(circle at 50% 42%, rgba(255, 214, 90, .10), transparent 62%),
-    rgba(20, 15, 10, .40);
-  border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: inset 0 0 26px rgba(0, 0, 0, .45), 0 8px 22px rgba(0, 0, 0, .35);
-  pointer-events: auto; touch-action: none; backdrop-filter: blur(3px);
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 46px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 46px),
+    linear-gradient(to top, rgba(8, 6, 4, .62) 0%, rgba(10, 7, 4, .38) 55%, transparent 100%);
+  pointer-events: none;
 }
+#joysticks.excavator .joystick-drive { display: block; }
+#joysticks.excavator #pill-row { display: flex; }
+#joysticks:not(.excavator) #pill-row, #joysticks:not(.excavator) .joystick-drive { display: none; }
+
+.joystick-area {
+  position: absolute; bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+  width: 134px; height: 134px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 214, 90, .10), transparent 60%),
+    radial-gradient(circle at 50% 50%, rgba(34, 27, 20, .94), rgba(14, 11, 8, .97) 84%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, .55), 0 10px 26px rgba(0, 0, 0, .40);
+  pointer-events: auto; touch-action: none; backdrop-filter: blur(4px);
+}
+/* tick ring */
+.joystick-area.dial::before {
+  content: ''; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 90, .6) 0deg 2deg, transparent 2deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 68%, #000 70%, #000 82%, transparent 84%);
+          mask: radial-gradient(circle, transparent 68%, #000 70%, #000 82%, transparent 84%);
+  opacity: .5; pointer-events: none;
+}
+/* chevrons */
+.joystick-area.dial .dial-chev {
+  position: absolute; width: 17px; height: 17px; color: #ffd65a;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); pointer-events: none;
+}
+.joystick-area.dial .dial-chev.top { left: 50%; top: 9%; transform: translateX(-50%); }
+.joystick-area.dial .dial-chev.bottom { left: 50%; bottom: 9%; transform: translateX(-50%); }
+.joystick-area.dial .dial-chev.left { left: 9%; top: 50%; transform: translateY(-50%); }
+.joystick-area.dial .dial-chev.right { right: 9%; top: 50%; transform: translateY(-50%); }
+.dial-label {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  font-size: 11px; font-weight: 800; letter-spacing: 1.3px;
+  color: rgba(246, 238, 221, .7); text-transform: uppercase; white-space: nowrap;
+  pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6);
+}
+.dial-label-mini { font-size: 9px; letter-spacing: 1px; color: rgba(246,238,221,.55); top: calc(100% + 4px); }
+
+/* chevrons/labels belong to the excavator dials only */
+#joysticks:not(.excavator) .dial-chev,
+#joysticks:not(.excavator) .dial-label { display: none !important; }
+
+/* small drive joystick */
+.joystick-drive {
+  display: none;
+  left: 12px; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  width: 92px; height: 92px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 214, 90, .08), transparent 62%),
+    rgba(20, 15, 10, .58);
+}
+.joystick-drive .joystick-ring { width: 60px; height: 60px; }
+.joystick-drive .joystick-stick { width: 34px; height: 34px; }
+
 .joystick-left { left: 16px; }
 .joystick-right { right: 16px; }
+/* excavator: big dials, small joystick in the corner */
+#joysticks.excavator .joystick-left { left: 118px; }
+#joysticks.excavator .joystick-right { right: 16px; }
+#joysticks.excavator .joystick-area.dial { width: 152px; height: 152px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+
 .joystick-ring {
   position: absolute; top: 50%; left: 50%;
   width: 88px; height: 88px; border-radius: 50%;
   background: rgba(255, 255, 255, .035);
-  border: 1px dashed rgba(255, 255, 255, .22);
+  border: 1px dashed rgba(255, 255, 255, .18);
   transform: translate(-50%, -50%); pointer-events: none;
 }
 .joystick-stick {
@@ -200,10 +260,31 @@ canvas { touch-action: none; }
   box-shadow: 0 10px 22px rgba(0, 0, 0, .55), inset 0 2px 4px rgba(255, 255, 255, .4);
   pointer-events: none; transform: translate(-50%, -50%); transition: transform .05s;
 }
-.joystick-area::after {
-  content: attr(data-label); position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
-  font-size: 10px; font-weight: 800; letter-spacing: 1.4px;
-  color: rgba(246, 238, 221, .6); text-transform: uppercase; pointer-events: none;
+/* ============================================================
+   PILL BUTTONS (Сбросить / Слить)
+   ============================================================ */
+.pill-row {
+  position: absolute; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: none; align-items: center; gap: 10px; pointer-events: auto;
+}
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 22px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(46, 36, 24, .94), rgba(18, 13, 9, .94));
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: var(--text); font-size: 12.5px; font-weight: 800; letter-spacing: .5px;
+  text-transform: uppercase; cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(8px);
+  transition: transform .1s var(--ease), border-color .15s;
+}
+.pill-btn svg { width: 20px; height: 20px; }
+.pill-btn:active { transform: scale(.94); border-color: rgba(255, 214, 90, .5); }
+.pill-btn-dump {
+  background: linear-gradient(170deg, #ffd65a, #e0a02b 60%, #c98619);
+  color: #2a1d08; border-color: rgba(255,255,255,.4);
+  box-shadow: 0 10px 26px rgba(240, 176, 39, .34), inset 0 1px 0 rgba(255,255,255,.5);
 }
 
 .button-col { position: absolute; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
@@ -743,6 +824,16 @@ canvas { touch-action: none; }
 }
 
 /* Very short (e.g. 320px tall split-screen): drop the emblem, keep buttons. */
+@media (max-height: 460px) {
+  #joysticks.excavator .joystick-area.dial { width: 118px; height: 118px; bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+  .dial-label { font-size: 9px; letter-spacing: 1.1px; }
+  .pill-btn { padding: 9px 16px; font-size: 10.5px; gap: 7px; }
+  .pill-row { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); gap: 7px; }
+  .joystick-drive { width: 78px; height: 78px; left: 12px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .joystick-drive .joystick-ring { width: 48px; height: 48px; }
+  .joystick-drive .joystick-stick { width: 28px; height: 28px; }
+  #joysticks.excavator .joystick-left { left: 100px; }
+}
 @media (max-height: 360px) {
   .title-emblem { display: none; }
   .title-buttons .btn { min-height: 30px; padding: 5px 10px; font-size: 11.5px; }

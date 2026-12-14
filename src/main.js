@@ -31,13 +31,22 @@ for (const name of ['title', 'garage', 'pause', 'settings', 'help']) {
 game.attach(canvas);
 
 // ----- joysticks -----
+// left/right are big dials (excavator) or plain sticks (bulldozer);
+// joy-drive is the small compact stick (excavator only)
+let joyLeftOnInput = (dx, dy, active) => controls.setJoyLeft(dx, dy, active);
+let joyRightOnInput = (dx, dy, active) => controls.setJoyRight(dx, dy, active);
+let joyDriveOnInput = (dx, dy, active) => controls.setJoyDrive(dx, dy, active);
 new Joystick({
   el: $('joy-left'), maxRadius: 48,
-  onInput: (dx, dy, active) => controls.setJoyLeft(dx, dy, active),
+  onInput: (dx, dy, active) => joyLeftOnInput(dx, dy, active),
 });
 new Joystick({
   el: $('joy-right'), maxRadius: 48,
-  onInput: (dx, dy, active) => controls.setJoyRight(dx, dy, active),
+  onInput: (dx, dy, active) => joyRightOnInput(dx, dy, active),
+});
+new Joystick({
+  el: $('joy-drive'), maxRadius: 32,
+  onInput: (dx, dy, active) => joyDriveOnInput(dx, dy, active),
 });
 
 // ----- HUD -----
@@ -52,11 +61,23 @@ function buildButtons(machineId) {
   const leftCol = $('buttons-left');
   rightCol.innerHTML = '';
   leftCol.innerHTML = '';
+  const joysticks = $('joysticks');
+  const joyLeft = $('joy-left');
+  const joyRight = $('joy-right');
   if (machineId === 'excavator') {
-    rightCol.appendChild(makeBtn('Сброс', 'dump', 'btn-control', (down) => controls.press('dump', down)));
-    leftCol.appendChild(makeBtn('', 'rotL', 'btn-control btn-icon-only', (down) => controls.press('hullNeg', down)));
-    leftCol.appendChild(makeBtn('', 'rotR', 'btn-control btn-icon-only', (down) => controls.press('hullPos', down)));
+    joysticks.classList.add('excavator');
+    joyLeft.classList.add('dial');
+    joyRight.classList.add('dial');
+    joyLeftOnInput = (dx, dy, active) => controls.setJoyLeft(dx, dy, active);
+    joyRightOnInput = (dx, dy, active) => controls.setJoyRight(dx, dy, active);
+    joyDriveOnInput = (dx, dy, active) => controls.setJoyDrive(dx, dy, active);
   } else if (machineId === 'bulldozer') {
+    joysticks.classList.remove('excavator');
+    joyLeft.classList.remove('dial');
+    joyRight.classList.remove('dial');
+    joyLeftOnInput = (dx, dy, active) => controls.setJoyDrive(dx, dy, active);
+    joyRightOnInput = (dx, dy, active) => controls.setJoyRight(dx, dy, active);
+    joyDriveOnInput = (dx, dy, active) => {};
     rightCol.appendChild(makeBtn('Отвал', 'blade', 'btn-control btn-primary-control', (down) => { if (down) controls.press('bladeToggle', true); }));
     rightCol.appendChild(makeBtn('Auto', 'auto', 'btn-control', (down) => { if (down) controls.press('autoToggle', true); }));
     leftCol.appendChild(makeBtn('Уклон +', 'arrowUp', 'btn-control', (down) => controls.press('slopeUp', down)));
@@ -64,6 +85,15 @@ function buildButtons(machineId) {
   }
   attachZoomLabel();
 }
+
+// pill buttons (excavator): reset pose + dump bucket
+$('btn-reset-pose').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (game.activeMachine && game.activeMachine.resetPose) game.activeMachine.resetPose();
+});
+$('btn-dump').addEventListener('pointerdown', (e) => { e.preventDefault(); controls.press('dump', true); });
+$('btn-dump').addEventListener('pointerup', () => controls.press('dump', false));
+$('btn-dump').addEventListener('pointercancel', () => controls.press('dump', false));
 
 function attachZoomLabel() { /* pinch hint — intentionally silent */ }
 

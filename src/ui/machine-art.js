@@ -45,46 +45,52 @@ function tracks(x, y, w, h, wheels) {
 }
 
 const EXCAVATOR = `
-<svg viewBox="28 20 170 88" class="ma" role="img" aria-label="Экскаватор">
+<svg viewBox="28 20 170 88" class="ma" role="img" aria-label="Экскаватор EW 04">
   ${DEFS}
   ${SHADOW}
-  <!-- boom (behind house) -->
-  <path d="M126 74 L162 36" stroke="#3a2c18" stroke-width="15" stroke-linecap="round" opacity=".55"/>
-  <path d="M126 74 L162 36" stroke="url(#maYelDark)" stroke-width="11" stroke-linecap="round"/>
-  <path d="M126 74 L162 36" stroke="#ffd75e" stroke-width="3.4" stroke-linecap="round" opacity=".5" transform="translate(-2.4 -1.6)"/>
+  <!-- loader arm + scoop (front / left) -->
+  <path d="M62 72 L36 84" stroke="#3a2c18" stroke-width="8.4" stroke-linecap="round" opacity=".5"/>
+  <path d="M62 72 L36 84" stroke="url(#maYelDark)" stroke-width="5.6" stroke-linecap="round"/>
+  <path d="M36 84 l-14 3.4" stroke="url(#maYel)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M22 84 l-8 6.6 h16 l5 -7.6 z" fill="#2f3328" stroke="#8d8577" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M22.5 87.4 h15.6" stroke="#6d6357" stroke-width="1.2"/>
+  <!-- rear boom (behind house / right) -->
+  <path d="M134 74 L168 36" stroke="#3a2c18" stroke-width="15" stroke-linecap="round" opacity=".55"/>
+  <path d="M134 74 L168 36" stroke="url(#maYelDark)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M134 74 L168 36" stroke="#ffd75e" stroke-width="3.4" stroke-linecap="round" opacity=".5" transform="translate(-2.4 -1.6)"/>
   <!-- arm -->
-  <path d="M162 36 L181 70" stroke="#3a2c18" stroke-width="11" stroke-linecap="round" opacity=".5"/>
-  <path d="M162 36 L181 70" stroke="url(#maYel)" stroke-width="7.4" stroke-linecap="round"/>
+  <path d="M168 36 L188 70" stroke="#3a2c18" stroke-width="11" stroke-linecap="round" opacity=".5"/>
+  <path d="M168 36 L188 70" stroke="url(#maYel)" stroke-width="7.4" stroke-linecap="round"/>
   <!-- hydraulics -->
-  <path d="M133 62 L156 47" stroke="url(#maSteel)" stroke-width="4.6" stroke-linecap="round"/>
-  <path d="M152 50 L160 45" stroke="#cfc6b4" stroke-width="3" stroke-linecap="round"/>
-  <path d="M170 52 L176 62" stroke="url(#maSteel)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M141 62 L162 47" stroke="url(#maSteel)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M158 50 L166 45" stroke="#cfc6b4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M178 52 L184 62" stroke="url(#maSteel)" stroke-width="3.6" stroke-linecap="round"/>
   <!-- bucket -->
-  <path d="M175 68 h4 q12 2 12 11 t-10 12 h-13 q-4 0 -4 -4 v-11 q0 -8 11 -8 z" fill="url(#maYelDark)" stroke="#4b3413" stroke-width="1.5"/>
-  <path d="M175 68 h4 q12 2 12 11 t-10 12 h-13 q-4 0 -4 -4 v-11 q0 -8 11 -8 z" fill="none" stroke="#ffe08a" stroke-width="1.6" opacity=".35"/>
-  <path d="M166 83 h18 q-1 6 -5 7 h-13 z" fill="#241a0d" opacity=".55"/>
-  <path d="M163 84 h24" stroke="#4b3413" stroke-width="1.4" opacity=".55"/>
-  <path d="M164 91 l1.5 5 h3 l-1 -5 M170.5 91 l1.5 5 h3 l-1 -5 M177 91 l1.5 5 h3 l-1 -5" fill="#8b7a5f" stroke="#6b5c46" stroke-width=".8" stroke-linejoin="round"/>
-  <!-- tracks -->
-  ${tracks(44, 80, 92, 20, [55, 71, 87, 103, 119, 130])}
-  <!-- house: counterweight + hood -->
-  <path d="M46 56 h20 v28 h-20 a4 4 0 0 1 -4 -4 v-20 a4 4 0 0 1 4 -4 z" fill="#3b3a36"/>
-  <rect x="58" y="52" width="74" height="32" rx="8" fill="url(#maYel)"/>
-  <rect x="58" y="52" width="74" height="8" rx="4" fill="#ffe08a" opacity=".5"/>
-  <!-- hood vents -->
-  <rect x="104" y="66" width="22" height="3" rx="1.5" fill="#8a5c10" opacity=".55"/>
-  <rect x="104" y="72" width="16" height="3" rx="1.5" fill="#8a5c10" opacity=".4"/>
-  <!-- cab -->
-  <path d="M56 84 v-24 l6 -9 h22 v33 z" fill="#20323a"/>
-  <path d="M59 82 v-21 l5 -7.5 h17.5 v28.5 z" fill="url(#maGlass)"/>
-  <path d="M62 78 v-16 l4 -5 h6 v21 z" fill="#d9f2f8" opacity=".38"/>
-  <path d="M56 84 l6 -9" stroke="#8a5c10" stroke-width="2" opacity=".5"/>
+  <path d="M186 68 h4 q12 2 12 11 t-10 12 h-13 q-4 0 -4 -4 v-11 q0 -8 11 -8 z" fill="url(#maYelDark)" stroke="#4b3413" stroke-width="1.5"/>
+  <path d="M186 68 h4 q12 2 12 11 t-10 12 h-13 q-4 0 -4 -4 v-11 q0 -8 11 -8 z" fill="none" stroke="#ffe08a" stroke-width="1.6" opacity=".35"/>
+  <path d="M178 83 h18 q-1 6 -5 7 h-13 z" fill="#241a0d" opacity=".55"/>
+  <path d="M175 84 h24" stroke="#4b3413" stroke-width="1.4" opacity=".55"/>
+  <path d="M176 91 l1.5 5 h3 l-1 -5 M182.5 91 l1.5 5 h3 l-1 -5 M189 91 l1.5 5 h3 l-1 -5" fill="#8b7a5f" stroke="#6b5c46" stroke-width=".8" stroke-linejoin="round"/>
+  <!-- rear chassis rail -->
+  <rect x="46" y="74" width="96" height="6" rx="3" fill="#2b241c"/>
+  <!-- wheels -->
+  <g><circle cx="70" cy="89" r="12" fill="#26201a"/><circle cx="70" cy="89" r="7" fill="#5a4b3c"/><circle cx="70" cy="89" r="3.2" fill="#c9821a"/><circle cx="70" cy="89" r="1.2" fill="#241d16"/></g>
+  <g><circle cx="134" cy="89" r="12" fill="#26201a"/><circle cx="134" cy="89" r="7" fill="#5a4b3c"/><circle cx="134" cy="89" r="3.2" fill="#c9821a"/><circle cx="134" cy="89" r="1.2" fill="#241d16"/></g>
+  <!-- body: deck + counterweight -->
+  <rect x="50" y="54" width="88" height="22" rx="7" fill="url(#maYel)"/>
+  <rect x="50" y="54" width="88" height="7" rx="3.5" fill="#ffe08a" opacity=".5"/>
+  <rect x="54" y="74" width="80" height="5" rx="2.5" fill="#8a5c10" opacity=".4"/>
   <!-- exhaust + beacon -->
-  <rect x="86" y="42" width="6" height="12" rx="2" fill="url(#maSteel)"/>
-  <circle cx="120" cy="47" r="3.4" fill="#ff8a3d"/>
-  <circle cx="120" cy="47" r="5.6" fill="#ff8a3d" opacity=".22"/>
-  <!-- dirt heap in front -->
-  <path d="M150 100 q14 -12 30 0 z" fill="url(#maDirt)" opacity=".75"/>
+  <rect x="92" y="42" width="6" height="12" rx="2" fill="url(#maSteel)"/>
+  <rect x="90" y="39" width="10" height="4" rx="2" fill="#6d6357"/>
+  <circle cx="132" cy="51" r="3.4" fill="#ff8a3d"/>
+  <circle cx="132" cy="51" r="5.6" fill="#ff8a3d" opacity=".22"/>
+  <!-- cab -->
+  <path d="M58 76 v-22 l5.5 -8.5 h21 v30.5 z" fill="#20323a"/>
+  <path d="M60.5 74 v-19.5 l4.5 -7 h17.5 v26.5 z" fill="url(#maGlass)"/>
+  <path d="M63 72 v-15.5 l3.4 -5 h6.6 v20.5 z" fill="#d9f2f8" opacity=".38"/>
+  <!-- dirt heap at the front loader -->
+  <path d="M160 100 q14 -12 30 0 z" fill="url(#maDirt)" opacity=".7"/>
 </svg>`;
 
 const BULLDOZER = `

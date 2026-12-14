@@ -46,8 +46,27 @@
 
     <!-- Touch controls -->
     <div id="joysticks" class="hidden">
-      <div class="joystick-area joystick-left" id="joy-left"><div class="joystick-ring"></div></div>
-      <div class="joystick-area joystick-right" id="joy-right"><div class="joystick-ring"></div></div>
+      <div class="joystick-area joystick-drive" id="joy-drive"><div class="joystick-ring"></div><span class="dial-label dial-label-mini">Газ · Поворот</span></div>
+      <div class="joystick-area joystick-left dial" id="joy-left">
+        <span class="dial-chev top"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15 12 8.2 18.5 15"/></svg></span>
+        <span class="dial-chev bottom"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9 12 15.8 18.5 9"/></svg></span>
+        <span class="dial-chev left"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.2 12 15 18.5"/></svg></span>
+        <span class="dial-chev right"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.8 12 9 18.5"/></svg></span>
+        <div class="joystick-ring"></div>
+        <span class="dial-label">Стрела · Поворот</span>
+      </div>
+      <div class="joystick-area joystick-right dial" id="joy-right">
+        <span class="dial-chev top"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 15 12 8.2 18.5 15"/></svg></span>
+        <span class="dial-chev bottom"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9 12 15.8 18.5 9"/></svg></span>
+        <span class="dial-chev left"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5.5 8.2 12 15 18.5"/></svg></span>
+        <span class="dial-chev right"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.8 12 9 18.5"/></svg></span>
+        <div class="joystick-ring"></div>
+        <span class="dial-label">Рукоять · Ковш</span>
+      </div>
+      <div class="pill-row" id="pill-row">
+        <button class="pill-btn" id="btn-reset-pose"><span data-ico="reset" data-ico-size="20"></span><span>Сбросить</span></button>
+        <button class="pill-btn pill-btn-dump" id="btn-dump"><span data-ico="dump" data-ico-size="20"></span><span>Слить</span></button>
+      </div>
       <div class="button-col button-col-r" id="buttons-right"></div>
       <div class="button-col button-col-l" id="buttons-left"></div>
     </div>
@@ -143,12 +162,12 @@
         <div class="panel-head"><h2><span class="head-ico" data-ico="help" data-ico-size="21"></span>Управление</h2></div>
         <div class="help-grid">
           <div class="help-col">
-            <h3><span class="row-ico" data-ico="slidersH" data-ico-size="16"></span>Левый стик</h3>
-            <p>Движение / поворот техники</p>
-            <h3><span class="row-ico" data-ico="arrowUp" data-ico-size="16"></span>Правый стик</h3>
-            <p>Гидравлика: стрела / подъём ковша / отвал</p>
-            <h3><span class="row-ico" data-ico="target" data-ico-size="16"></span>Кнопки справа</h3>
-            <p>Копать ковшом / сбросить / включение / автовыравнивание</p>
+            <h3><span class="row-ico" data-ico="slidersH" data-ico-size="16"></span>Левый регулятор</h3>
+            <p>Стрела (вверх/вниз) · Поворот (влево/вправо)</p>
+            <h3><span class="row-ico" data-ico="arrowUp" data-ico-size="16"></span>Правый регулятор</h3>
+            <p>Рукоять (вверх/вниз) · Ковш (влево/вправо)</p>
+            <h3><span class="row-ico" data-ico="target" data-ico-size="16"></span>Снизу слева</h3>
+            <p>Маленький стик: газ и поворот · Сбросить — поза · Слить — ковш</p>
           </div>
           <div class="help-col">
             <h3><span class="row-ico" data-ico="camera" data-ico-size="16"></span>Камера</h3>

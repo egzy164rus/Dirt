@@ -25,6 +25,65 @@ const ORANGE_L = [1.0, 0.62, 0.26, 1];
 
 // Crawler track — split into a static core (housing + skirts + treads)
 // and separately-rolled wheels / sprockets.
+function tireWheelMesh(radius, width) {
+  const parts = [];
+  // tire carcass — fat cylinder, dark rubber
+  parts.push(transformMesh(axCylinderMesh(radius, width, 'x', 20, [0.09, 0.09, 0.095, 1])));
+  // tread blocks around the outer band
+  const blocks = 15;
+  for (let i = 0; i < blocks; i++) {
+    const a = (i / blocks) * Math.PI * 2;
+    const tread = boxMesh(width * 0.92, 0.11, 0.2, [0.15, 0.145, 0.14, 1]);
+    parts.push(transformMesh(tread, {
+      ty: Math.sin(a) * (radius - 0.01),
+      tz: Math.cos(a) * (radius - 0.01),
+      rx: Math.PI / 2 - a,
+    }));
+  }
+  // rim — chunky disc + hub + bolt ring
+  const rimOuter = transformMesh(axCylinderMesh(radius * 0.52, width * 0.5, 'x', 14, [0.80, 0.58, 0.16, 1]));
+  parts.push(rimOuter);
+  parts.push(transformMesh(axCylinderMesh(radius * 0.22, width * 0.56, 'x', 10, [0.32, 0.30, 0.28, 1])));
+  parts.push(transformMesh(axCylinderMesh(radius * 0.10, width * 0.7, 'x', 8, GRAY)));
+  for (const side of [-1, 1]) {
+    parts.push(transformMesh(axCylinderMesh(radius * 0.30, 0.06, 'x', 12, YEL), { tx: side * (width * 0.28) }));
+  }
+  return mergeMeshes(parts);
+}
+
+// ---- loader arm (front scoop, two arms + scoop) ----
+function loaderArmMesh() {
+  const parts = [];
+  // long tapered arm — root at +Z-ish, tip extends toward -Z (front)
+  const arm = frustumBoxMesh(0.24, 0.3, 0.18, 0.24, 2.5, YEL);
+  parts.push(transformMesh(arm, { rx: -Math.PI / 2, ty: 0, tz: -1.15 }));
+  // pivot gusset + pin
+  parts.push(transformMesh(boxMesh(0.46, 0.44, 0.42, YEL_D), { tz: 0.2 }));
+  parts.push(transformMesh(axCylinderMesh(0.13, 0.52, 'x', 10, STEEL), { tz: 0.2 }));
+  // hydraulic ram on top of the arm
+  parts.push(transformMesh(axCylinderMesh(0.09, 1.7, 'z', 8, STEEL), { ty: 0.36, tz: -1.35 }));
+  parts.push(transformMesh(axCylinderMesh(0.05, 0.85, 'z', 8, CHROME), { ty: 0.36, tz: -2.0 }));
+  return mergeMeshes(parts);
+}
+
+function loaderScoopMesh() {
+  const parts = [];
+  // curved back wall — two segments (lower + upper) for a scoop feel
+  parts.push(transformMesh(chamferBoxMesh(2.6, 0.8, 0.12, YEL_D, 0.12, YEL), { rx: -0.32, ty: 0.26, tz: 0.4 }));
+  parts.push(transformMesh(chamferBoxMesh(2.6, 0.5, 0.12, YEL_D, 0.1, YEL), { rx: -0.9, ty: 0.52, tz: 0.62 }));
+  // floor plate
+  parts.push(transformMesh(chamferBoxMesh(2.6, 0.12, 1.05, GRAY, 0.1, GRAY_L), { rx: 0.24, ty: -0.22, tz: -0.18 }));
+  // side plates — taller + angled
+  for (const side of [-1, 1]) {
+    parts.push(transformMesh(frustumBoxMesh(0.22, 0.95, 0.2, 0.9, 1.0, YEL_D), { tx: side * 1.26, ty: -0.1, tz: 0.05, rx: 0.22 }));
+  }
+  // top lip highlight
+  parts.push(transformMesh(boxMesh(2.64, 0.1, 0.14, YEL_L), { ty: 0.62, tz: 0.68, rx: -0.35 }));
+  // cutting edge + rub rail
+  parts.push(transformMesh(boxMesh(2.66, 0.14, 0.12, STEEL), { ty: -0.44, tz: -0.62 }));
+  return mergeMeshes(parts);
+}
+
 function trackCoreMesh(len, width, height) {
   const parts = [];
   parts.push(chamferBoxMesh(width, height * 0.92, len, TRACK_C, 0.14));
@@ -141,23 +200,23 @@ function houseMesh() {
   // bottom skirt band
   parts.push(transformMesh(chamferBoxMesh(2.6, 0.22, 2.6, YEL_D, 0.32), { ty: -0.62 }));
   // counterweight at the rear (narrower at top)
-  parts.push(transformMesh(frustumBoxMesh(1.24, 0.36, 1.16, 0.3, 1.0, YEL_D, YEL), { ty: 0.05, tz: -1.42 }));
-  parts.push(hazardStripes(2.0, 0.16, 0.42, -1.78, 6));
+  parts.push(transformMesh(frustumBoxMesh(1.24, 0.36, 1.16, 0.3, 1.0, YEL_D, YEL), { ty: 0.05, tz: 1.42 }));
+  parts.push(hazardStripes(2.0, 0.16, 0.42, 1.78, 6));
   // deck plate highlight + vent slats on top
   parts.push(transformMesh(boxMesh(1.05, 0.05, 1.05, YEL_L), { ty: 0.6, tx: 0.5 }));
   for (let i = 0; i < 3; i++) {
     parts.push(transformMesh(boxMesh(0.9, 0.05, 0.12, [0.45, 0.34, 0.08, 1]), { ty: 0.63, tx: 0.5, tz: -0.28 + i * 0.3 }));
   }
-  // engine grille (front)
-  parts.push(transformMesh(boxMesh(1.0, 0.4, 0.06, BLACK), { ty: 0.12, tz: 1.32 }));
+  // engine grille at the rear-left side (away from boom)
+  parts.push(transformMesh(boxMesh(0.78, 0.4, 0.06, BLACK), { ty: 0.12, tx: -0.62, tz: 1.34 }));
   for (let i = 0; i < 4; i++) {
-    parts.push(transformMesh(boxMesh(0.9, 0.05, 0.03, STEEL), { ty: 0.02 + i * 0.1, tz: 1.35 }));
+    parts.push(transformMesh(boxMesh(0.68, 0.05, 0.03, STEEL), { ty: 0.02 + i * 0.1, tx: -0.62, tz: 1.37 }));
   }
   // accent stripe on the deck front
   parts.push(transformMesh(boxMesh(1.28, 0.1, 0.06, [0.16, 0.35, 0.55, 1]), { ty: 0.5, tz: 1.28 }));
-  // exhaust muffler + capsule stack
-  parts.push(transformMesh(boxMesh(0.2, 0.3, 0.2, BLACK), { ty: 0.7, tx: 0.78, tz: 0.62 }));
-  parts.push(transformMesh(capsuleMesh(0.11, 0.42, 8, STEEL), { ty: 0.98, tx: 0.78, tz: 0.62 }));
+  // exhaust muffler + capsule stack (left side, away from boom)
+  parts.push(transformMesh(boxMesh(0.2, 0.3, 0.2, BLACK), { ty: 0.7, tx: -0.82, tz: 0.42 }));
+  parts.push(transformMesh(capsuleMesh(0.11, 0.42, 8, STEEL), { ty: 0.98, tx: -0.82, tz: 0.42 }));
   // side vent slats
   parts.push(transformMesh(boxMesh(0.03, 0.44, 0.9, YEL_D), { ty: -0.05, tx: 1.28 }));
   return mergeMeshes(parts);
@@ -247,21 +306,28 @@ export function createExcavator(x, z, yaw) {
   const machine = new Excavator(x, z, yaw);
   machine.bodyOffsetY = 1.55;
 
-  const trackL = buildTrack(3.7, 1.05, 0.92, 0.44, -1.1, 0.5);
-  const trackR = buildTrack(3.7, 1.05, 0.92, 0.44, 1.1, 0.5);
+  // big tractor wheels — two axles (front = -Z, rear = +Z)
+  const tire = tireWheelMesh(0.78, 0.58);
+  const frontZ = -1.8, rearZ = 1.72, wx = 1.42;
+  const wheels = [];
+  for (const wz of [frontZ, rearZ]) {
+    for (const side of [-1, 1]) {
+      wheels.push({ mesh: tire, lx: side * wx, ly: 0.78, lz: wz });
+    }
+  }
 
   machine.meshes = {
-    trackL: trackL.core,
-    trackR: trackR.core,
-    trackWheels: [...trackL.wheels, ...trackR.wheels],
-    trackFrame: trackFrameMesh(),
+    wheels,
+    undercarriage: trackFrameMesh(),
+    loaderArm: loaderArmMesh(),
+    loaderScoop: loaderScoopMesh(),
     body: houseMesh(),
     cab: cabMesh(1.36, 1.55, 1.42),
     window: windowMesh(),
     roof: roofMesh(1.5, 1.58),
-    boom: boomMesh(),
-    stick: stickMesh(),
-    bucket: bucketMesh(),
+    boom: transformMesh(boomMesh(), { ry: Math.PI }),
+    stick: transformMesh(stickMesh(), { ry: Math.PI }),
+    bucket: transformMesh(bucketMesh(), { ry: Math.PI }),
   };
   return machine;
 }
@@ -404,27 +470,31 @@ export function drawMachine(renderer, machine) {
   renderer.setBlend(false);
 
   if (machine.hullYaw !== undefined) {
-    // ---------------- EXCAVATOR ----------------
-    const pL = basePoint(machine, -1.1, 0.5, 0);
-    const pR = basePoint(machine, 1.1, 0.5, 0);
-    renderer.drawMesh(m.trackL, mat4Model(pL[0], pL[1], pL[2], machine.yaw, machine.pitch, machine.roll));
-    renderer.drawMesh(m.trackR, mat4Model(pR[0], pR[1], pR[2], machine.yaw, machine.pitch, machine.roll));
-    // rolling wheels + sprockets (roll about their own axle)
-    for (const w of m.trackWheels) {
+    // ---------------- EXCAVATOR (wheel / backhoe loader) ----------------
+    // undercarriage chassis skid
+    renderer.drawMesh(m.undercarriage, mat4Model(machine.pos[0], machine.groundY + 0.55, machine.pos[2], machine.yaw, machine.pitch, machine.roll));
+    // four tractor wheels — rolling (forward/backward only)
+    for (const w of m.wheels) {
       const wp = basePoint(machine, w.lx, w.ly, w.lz);
       renderer.drawMesh(w.mesh, mat4Model(wp[0], wp[1], wp[2], machine.yaw, machine.pitch + machine.trackRoll, machine.roll));
     }
-    renderer.drawMesh(m.trackFrame, mat4Model(machine.pos[0], machine.groundY + 0.95, machine.pos[2], machine.yaw, machine.pitch, machine.roll));
+    // front loader arms + scoop (chassis-fixed, no hull rotation)
+    const armL = basePoint(machine, -1.18, 1.02, -0.85);
+    const armR = basePoint(machine, 1.18, 1.02, -0.85);
+    renderer.drawMesh(m.loaderArm, mat4Model(armL[0], armL[1], armL[2], machine.yaw, machine.pitch, machine.roll));
+    renderer.drawMesh(m.loaderArm, mat4Model(armR[0], armR[1], armR[2], machine.yaw, machine.pitch, machine.roll));
+    const scoopW = basePoint(machine, 0, 0.42, -3.12);
+    renderer.drawMesh(m.loaderScoop, mat4Model(scoopW[0], scoopW[1], scoopW[2], machine.yaw, machine.pitch, machine.roll));
 
     const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], yawAll, pitchAll, rollAll);
     renderer.drawMesh(m.body, bodyMat);
 
     if (!firstPerson) {
-      const cabW = hullPoint(machine, -1.0, 2.2, -0.75);
+      const cabW = hullPoint(machine, -0.98, 2.2, -0.05);
       renderer.drawMesh(m.cab, mat4Model(cabW[0], cabW[1], cabW[2], yawAll, pitchAll, rollAll));
-      const winW = hullPoint(machine, -1.0, 2.42, -1.38);
+      const winW = hullPoint(machine, -0.98, 2.42, -0.68);
       renderer.drawMesh(m.window, mat4Model(winW[0], winW[1], winW[2], yawAll, pitchAll, rollAll));
-      const roofW = hullPoint(machine, -1.0, 2.92, -0.78);
+      const roofW = hullPoint(machine, -0.98, 2.92, -0.08);
       renderer.drawMesh(m.roof, mat4Model(roofW[0], roofW[1], roofW[2], yawAll, pitchAll, rollAll));
     }
 

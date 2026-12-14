@@ -36,10 +36,10 @@ export class Excavator extends VehicleBase {
     this.bucketCapacity = 2.4;          // 0..1 normalized fill
     this.digDepthPerSec = 1.45;         // m/s at full capacity
   this.digRadius = 3.6;               // lateral scoop radius (covers ~2 grid cells)
-    this.cabEyeLocal = [-1.0, 2.48, -0.45];
+    this.cabEyeLocal = [-0.98, 2.48, -0.12];
     // bucket world tip cache (set during FK)
     this.bucketTip = [0, 0, 0];
-    this.boomPivotLocal = [0.85, 2.05, -0.75];
+    this.boomPivotLocal = [0.85, 2.05, 0.75];
   }
 
   // ----- local kinematics (in cab space) ----------------------
@@ -48,17 +48,17 @@ export class Excavator extends VehicleBase {
     const boomTip = [
       p[0],
       p[1] + Math.sin(this.boomAngle) * EX_BOOM_LEN,
-      p[2] - Math.cos(this.boomAngle) * EX_BOOM_LEN,
+      p[2] + Math.cos(this.boomAngle) * EX_BOOM_LEN,
     ];
     const stickTip = [
       boomTip[0],
       boomTip[1] - Math.sin(this.stickAngle) * EX_STICK_LEN,
-      boomTip[2] - Math.cos(this.stickAngle) * EX_STICK_LEN,
+      boomTip[2] + Math.cos(this.stickAngle) * EX_STICK_LEN,
     ];
     const bucketTip = [
       stickTip[0],
       stickTip[1] - Math.sin(this.bucketAngle) * EX_BUCKET_LEN,
-      stickTip[2] - Math.cos(this.bucketAngle) * EX_BUCKET_LEN,
+      stickTip[2] + Math.cos(this.bucketAngle) * EX_BUCKET_LEN,
     ];
     return bucketTip;
   }
@@ -68,7 +68,7 @@ export class Excavator extends VehicleBase {
     return [
       p[0],
       p[1] + Math.sin(this.boomAngle) * EX_BOOM_LEN,
-      p[2] - Math.cos(this.boomAngle) * EX_BOOM_LEN,
+      p[2] + Math.cos(this.boomAngle) * EX_BOOM_LEN,
     ];
   }
 
@@ -77,13 +77,24 @@ export class Excavator extends VehicleBase {
     return [
       boomTip[0],
       boomTip[1] - Math.sin(this.stickAngle) * EX_STICK_LEN,
-      boomTip[2] - Math.cos(this.stickAngle) * EX_STICK_LEN,
+      boomTip[2] + Math.cos(this.stickAngle) * EX_STICK_LEN,
     ];
   }
 
   updateBucketTip() {
     const tip = this.localTip();
     this.bucketTip = this.localToWorld(tip, this.hullYaw);
+  }
+
+  // ----- reset pose to neutral -----
+  resetPose() {
+    this.hullYaw = 0;
+    this.boomAngle = 0.45;
+    this.stickAngle = 1.5;
+    this.bucketAngle = 0.5;
+    this.speed = 0;
+    this._digCooldown = 0;
+    this.justDug = false;
   }
 
   // ----- main per-frame step -----------------------------------

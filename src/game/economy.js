@@ -6,9 +6,9 @@
 
 export const MACHINES = {
   excavator: {
-    id: 'excavator', name: 'Экскаватор «EX 22»', ru: 'Экскаватор EX 22',
+    id: 'excavator', name: 'Экскаватор «EW 04»', ru: 'Экскаватор EW 04',
     buy: 18000, rent: 1400, desc: 'Котлованы, траншеи, погрузка',
-    icon: '🏗️',
+    icon: 'excavator',
   },
   bulldozer: {
     id: 'bulldozer', name: 'Бульдозер «CD 17»', ru: 'Бульдозер CD 17',
