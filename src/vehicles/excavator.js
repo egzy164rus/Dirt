@@ -96,15 +96,15 @@ export class Excavator extends VehicleBase {
 
     // boom (y input, + = raise)
     const boomIn = clamp(input.boom ?? 0, -1, 1);
-    this.boomAngle = clamp(this.boomAngle + boomIn * this.boomSpeed * dt, -0.15, 1.35);
+    this.boomAngle = clamp(this.boomAngle + boomIn * this.boomSpeed * dt, -0.1, 1.1);
 
     // stick (x input, + = extend away from cab)
     const stickIn = clamp(input.stick ?? 0, -1, 1);
-    this.stickAngle = clamp(this.stickAngle - stickIn * this.stickSpeed * dt, -0.25, 1.95);
+    this.stickAngle = clamp(this.stickAngle - stickIn * this.stickSpeed * dt, -0.25, 1.6);
 
     // bucket (x input, + = curl in)
     const bucketIn = clamp(input.bucket ?? 0, -1, 1);
-    this.bucketAngle = clamp(this.bucketAngle - bucketIn * this.bucketSpeed * dt, -1.3, 1.6);
+    this.bucketAngle = clamp(this.bucketAngle - bucketIn * this.bucketSpeed * dt, -1.1, 1.45);
 
     this.updateBucketTip();
     this._digCooldown = Math.max(0, this._digCooldown - dt);

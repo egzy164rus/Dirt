@@ -79,6 +79,9 @@ export class VehicleBase {
     this.pos[2] = Math.max(margin, Math.min(WORLD_SIZE - margin, this.pos[2]));
 
     this._alignToTerrain(hf);
+
+    // track roll animation — wheels roll only forward/backward as the machine drives
+    this.trackRoll = (this.trackRoll ?? 0) - this.speed * 1.9 * dt;
   }
 
   // world position of a cab-local point (cab space). Used for FK.

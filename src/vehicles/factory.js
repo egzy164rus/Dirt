@@ -23,17 +23,15 @@ const ORANGE_L = [1.0, 0.62, 0.26, 1];
 
 // ---- shared building blocks -------------------------------------------
 
-// Crawler track: housing + tread pads + road wheels + sprockets + skirt.
-function trackUnit(len, width, height, wheelR) {
+// Crawler track — split into a static core (housing + skirts + treads)
+// and separately-rolled wheels / sprockets.
+function trackCoreMesh(len, width, height) {
   const parts = [];
-  // housing — near-solid dark crawler
   parts.push(chamferBoxMesh(width, height * 0.92, len, TRACK_C, 0.14));
-  // side skirt — dark panel with a steel top edge
   for (const side of [-1, 1]) {
     parts.push(transformMesh(chamferBoxMesh(0.18, height * 0.86, len * 0.92, GRAY, 0.4), { tx: side * (width * 0.5 + 0.04), ty: height * 0.04 }));
     parts.push(transformMesh(boxMesh(0.2, 0.1, len * 0.92, STEEL), { tx: side * (width * 0.5 + 0.05), ty: height * 0.47 }));
   }
-  // tread pads — 16 heavy pads along the bottom, alternating top teeth
   const ridges = 16;
   for (let i = 0; i < ridges; i++) {
     const z = -len / 2 + (len / (ridges - 1)) * i;
@@ -41,27 +39,43 @@ function trackUnit(len, width, height, wheelR) {
     parts.push(transformMesh(pad, { ty: -height * 0.46, tz: z }));
     if (i % 2 === 0) parts.push(transformMesh(pad, { ty: height * 0.46, tz: z }));
   }
-  // road wheels — 5 large wheels + chrome hubs (big drive sprocket at front)
-  for (const side of [-1, 1]) {
-    const wheels = 5;
-    for (let i = 0; i < wheels; i++) {
-      const z = -len * 0.34 + (len * 0.68 / (wheels - 1)) * i;
-      const w = axCylinderMesh(wheelR, width * 0.18, 'x', 16, GRAY);
-      parts.push(transformMesh(w, { tx: side * (width * 0.5 + 0.03), ty: -height * 0.16, tz: z }));
-      const ring = torusMesh(wheelR * 0.42, 0.05, 12, 6, CHROME);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.13), ty: -height * 0.16, tz: z, rz: Math.PI / 2 }));
-    }
-    // drive sprocket + idler at the ends
-    for (const end of [-1, 1]) {
-      const sp = axCylinderMesh(wheelR * 0.88, width * 0.22, 'x', 16, TRACK_D);
-      parts.push(transformMesh(sp, { tx: side * (width * 0.5 + 0.03), ty: height * 0.1, tz: end * len * 0.4 }));
-      const ring = torusMesh(wheelR * 0.55, 0.055, 12, 6, STEEL);
-      parts.push(transformMesh(ring, { tx: side * (width * 0.5 + 0.14), ty: height * 0.1, tz: end * len * 0.4, rz: Math.PI / 2 }));
-    }
-  }
-  // top frame rail
   parts.push(transformMesh(chamferBoxMesh(width * 0.88, height * 0.11, len * 0.92, GRAY, 0.3), { ty: height * 0.5 }));
   return mergeMeshes(parts);
+}
+
+function wheelMesh(wheelR, width) {
+  const w = axCylinderMesh(wheelR, width * 0.2, 'x', 16, GRAY);
+  const ring = transformMesh(torusMesh(wheelR * 0.4, 0.05, 12, 6, CHROME), { rz: Math.PI / 2 });
+  return mergeMeshes([w, ring]);
+}
+
+function sprocketMesh(wheelR, width) {
+  const w = axCylinderMesh(wheelR, width * 0.24, 'x', 16, TRACK_D);
+  const ring = transformMesh(torusMesh(wheelR * 0.55, 0.055, 12, 6, STEEL), { rz: Math.PI / 2 });
+  return mergeMeshes([w, ring]);
+}
+
+// Build the wheels/sprockets list for one track + its core mesh.
+// `y` = machine-local height of the track center.
+function buildTrack(len, width, height, wheelR, trackX, trackY) {
+  const core = trackCoreMesh(len, width, height);
+  const wheel = wheelMesh(wheelR, width);
+  const sprocket = sprocketMesh(wheelR * 0.88, width);
+  const side = width * 0.5 + 0.03;
+  const wheels = [];
+  const wheelsCount = 5;
+  for (let i = 0; i < wheelsCount; i++) {
+    const z = -len * 0.34 + (len * 0.68 / (wheelsCount - 1)) * i;
+    for (const s of [-1, 1]) {
+      wheels.push({ mesh: wheel, lx: trackX + s * side, ly: trackY - height * 0.16, lz: z });
+    }
+  }
+  for (const end of [-1, 1]) {
+    for (const s of [-1, 1]) {
+      wheels.push({ mesh: sprocket, lx: trackX + s * side, ly: trackY + height * 0.1, lz: end * len * 0.4 });
+    }
+  }
+  return { core, wheels };
 }
 
 // Corner-pillar glass cab: sloped housing, glass panes, pillars, yellow belt.
@@ -218,11 +232,13 @@ export function createExcavator(x, z, yaw) {
   const machine = new Excavator(x, z, yaw);
   machine.bodyOffsetY = 1.55;
 
-  const trackSide = trackUnit(3.7, 1.05, 0.92, 0.44);
+  const trackL = buildTrack(3.7, 1.05, 0.92, 0.44, -1.1, 0.5);
+  const trackR = buildTrack(3.7, 1.05, 0.92, 0.44, 1.1, 0.5);
 
   machine.meshes = {
-    trackL: trackSide,
-    trackR: trackSide,
+    trackL: trackL.core,
+    trackR: trackR.core,
+    trackWheels: [...trackL.wheels, ...trackR.wheels],
     trackFrame: trackFrameMesh(),
     body: houseMesh(),
     cab: cabMesh(1.36, 1.55, 1.42),
@@ -314,11 +330,13 @@ export function createBulldozer(x, z, yaw) {
   const machine = new Bulldozer(x, z, yaw);
   machine.bodyOffsetY = 1.35;
 
-  const trackSide = trackUnit(4.1, 1.1, 1.0, 0.47);
+  const trackL = buildTrack(4.1, 1.1, 1.0, 0.47, -1.35, 0.55);
+  const trackR = buildTrack(4.1, 1.1, 1.0, 0.47, 1.35, 0.55);
 
   machine.meshes = {
-    trackL: trackSide,
-    trackR: trackSide,
+    trackL: trackL.core,
+    trackR: trackR.core,
+    trackWheels: [...trackL.wheels, ...trackR.wheels],
     body: bullBodyMesh(),
     hood: hoodMesh(),
     cab: cabMesh(1.62, 1.72, 1.52),
@@ -339,6 +357,11 @@ export function createMachine(id, x, z, yaw) {
 
 function hullPoint(machine, lx, ly, lz) {
   return machine.localToWorld([lx, ly, lz], machine.hullYaw ?? 0);
+}
+
+// Static (chassis-space) point — tracks are rigid with the machine, never with the upper body.
+function basePoint(machine, lx, ly, lz) {
+  return machine.localToWorld([lx, ly, lz], 0);
 }
 
 function worldBase(machine, lx, ly, lz, yaw) {
@@ -367,10 +390,15 @@ export function drawMachine(renderer, machine) {
 
   if (machine.hullYaw !== undefined) {
     // ---------------- EXCAVATOR ----------------
-    const pL = hullPoint(machine, -1.1, 0.5, 0);
-    const pR = hullPoint(machine, 1.1, 0.5, 0);
+    const pL = basePoint(machine, -1.1, 0.5, 0);
+    const pR = basePoint(machine, 1.1, 0.5, 0);
     renderer.drawMesh(m.trackL, mat4Model(pL[0], pL[1], pL[2], machine.yaw, machine.pitch, machine.roll));
     renderer.drawMesh(m.trackR, mat4Model(pR[0], pR[1], pR[2], machine.yaw, machine.pitch, machine.roll));
+    // rolling wheels + sprockets (roll about their own axle)
+    for (const w of m.trackWheels) {
+      const wp = basePoint(machine, w.lx, w.ly, w.lz);
+      renderer.drawMesh(w.mesh, mat4Model(wp[0], wp[1], wp[2], machine.yaw, machine.pitch + machine.trackRoll, machine.roll));
+    }
     renderer.drawMesh(m.trackFrame, mat4Model(machine.pos[0], machine.groundY + 0.95, machine.pos[2], machine.yaw, machine.pitch, machine.roll));
 
     const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], yawAll, pitchAll, rollAll);
@@ -391,10 +419,14 @@ export function drawMachine(renderer, machine) {
     renderer.drawMesh(m.bucket, parts.bucket);
   } else {
     // ---------------- BULLDOZER ----------------
-    const sideL = hullPoint(machine, -1.35, 0.55, 0);
-    const sideR = hullPoint(machine, 1.35, 0.55, 0);
+    const sideL = basePoint(machine, -1.35, 0.55, 0);
+    const sideR = basePoint(machine, 1.35, 0.55, 0);
     renderer.drawMesh(m.trackL, mat4Model(sideL[0], sideL[1], sideL[2], machine.yaw, machine.pitch, machine.roll));
     renderer.drawMesh(m.trackR, mat4Model(sideR[0], sideR[1], sideR[2], machine.yaw, machine.pitch, machine.roll));
+    for (const w of m.trackWheels) {
+      const wp = basePoint(machine, w.lx, w.ly, w.lz);
+      renderer.drawMesh(w.mesh, mat4Model(wp[0], wp[1], wp[2], machine.yaw, machine.pitch + machine.trackRoll, machine.roll));
+    }
 
     const bodyMat = mat4Model(machine.pos[0], machine.groundY + machine.bodyOffsetY, machine.pos[2], machine.yaw, pitchAll, rollAll);
     renderer.drawMesh(m.body, bodyMat);
